@@ -1303,3 +1303,22 @@ body.page-settings { --page-accent: #475569; background: linear-gradient(180deg,
       .toast.show { opacity: 1; }
       .toast.error { background: #7f1d1d; }
 
+
+/* بانر إصدار جديد (فحص تلقائي، بدون telemetry) */
+.update-banner {
+  position: fixed;
+  bottom: 1rem;
+  inset-inline-start: 1rem;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--primary, #0f766e);
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  font-size: 0.9rem;
+}
+.update-banner a { color: #fff; text-decoration: underline; font-weight: 600; }
+.update-banner-close { background: transparent; border: 0; color: #fff; font-size: 1.2rem; cursor: pointer; line-height: 1; }

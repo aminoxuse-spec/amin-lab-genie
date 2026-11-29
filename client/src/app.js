@@ -859,6 +859,49 @@
       contentObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
     },
 
+    /** فحص وجود إصدار أحدث على GitHub (بدون telemetry — طلب عام للـ API فقط). */
+    checkForUpdate: function () {
+      if (!App.token) return;
+      var installed = '';
+      fetch('/api/health')
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+          installed = (data && data.version) || '';
+          return fetch('https://api.github.com/repos/aminoxuse-spec/amin-lab-genie/releases/latest', {
+            headers: { Accept: 'application/vnd.github+json' }
+          });
+        })
+        .then(function (response) { return response && response.ok ? response.json() : null; })
+        .then(function (release) {
+          if (!release || !release.tag_name || !installed) return;
+          var latest = String(release.tag_name).replace(/^v/, '').split('-')[0];
+          function compareVersions(a, b) {
+            var pa = String(a).split('.').map(function (x) { return parseInt(x, 10) || 0; });
+            var pb = String(b).split('.').map(function (x) { return parseInt(x, 10) || 0; });
+            var n = Math.max(pa.length, pb.length);
+            for (var i = 0; i < n; i++) {
+              var x = pa[i] || 0, y = pb[i] || 0;
+              if (x !== y) return x > y ? 1 : -1;
+            }
+            return 0;
+          }
+          if (compareVersions(latest, installed) <= 0) return;
+          var url = release.html_url || 'https://github.com/aminoxuse-spec/amin-lab-genie/releases/latest';
+          App.toast('يتوفر إصدار جديد: ' + latest, 'info');
+          if (document.getElementById('updateBanner')) return;
+          var banner = document.createElement('div');
+          banner.id = 'updateBanner';
+          banner.className = 'update-banner';
+          banner.innerHTML =
+            '<span>يتوفر إصدار جديد: <strong>' + App.escape(latest) + '</strong></span>' +
+            ' <a href="' + App.escape(url) + '" target="_blank" rel="noopener">تحميل</a>' +
+            ' <button type="button" class="update-banner-close" aria-label="إغلاق">×</button>';
+          document.body.appendChild(banner);
+          banner.querySelector('.update-banner-close').addEventListener('click', function () { banner.remove(); });
+        })
+        .catch(function () { /* صامت: لا اتصال أو GitHub محجوب */ });
+    },
+
     /** بناء الهيكل الجانبي وحماية الصفحة. */
     mount: function (activeKey) {
       if (!App.token) {
@@ -917,6 +960,7 @@
         }
       });
       App.loadNavCounts();
+      App.checkForUpdate();
       App.mountTools();
 
       App.loadScript('/qr.js');
