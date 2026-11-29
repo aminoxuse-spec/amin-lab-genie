@@ -31,7 +31,7 @@
 
         <!-- ============ عام ============ -->
         <section class="settings-panel" data-panel="general">
-          <section class="grid cols-4" id="stats" class="u-margin-bottom-1rem"></section>
+          <section class="grid cols-4 u-margin-bottom-1rem" id="stats"></section>
 
           <section class="card">
             <div class="card-head"><h2><span class="card-ico">📄</span> الوثائق الرسمية</h2><span class="badge info">جاهزة للطباعة أو PDF</span></div>
@@ -51,7 +51,7 @@
             </div>
           </section>
 
-          <section class="card" id="backupsCard" class="u-margin-top-1rem" hidden>
+          <section class="card u-margin-top-1rem" id="backupsCard" hidden>
             <div class="card-head"><h2><span class="card-ico">💾</span> النسخ الاحتياطي</h2><span class="badge info" id="backupsCount">0</span></div>
             <p class="muted">احفظ نسخة من كل بيانات المخبر بانتظام (نهاية كل فصل على الأقل).</p>
             <div class="row-actions u-margin-bottom-7rem">
@@ -60,7 +60,7 @@
             <div id="backupsBody" class="backup-list"><div class="empty">جارٍ التحميل…</div></div>
           </section>
 
-          <section class="card" id="clientUpdateCard" class="u-margin-top-1rem" hidden>
+          <section class="card u-margin-top-1rem" id="clientUpdateCard" hidden>
             <div class="card-head"><h2><span class="card-ico">🧩</span> تحديث الواجهة</h2><span class="badge info" id="clientUpdateBadge">—</span></div>
             <p class="muted">يحدّث صفحات الواجهة من ملف <code>release/client-bundle.json</code> دون إعادة تثبيت التطبيق أو لمس قاعدة البيانات.</p>
             <div class="row-actions u-gap-5rem-flex-wrap-wrap">
@@ -87,7 +87,7 @@
             </section>
           </div>
 
-          <section class="card" id="usersCard" class="u-margin-top-1rem" hidden>
+          <section class="card u-margin-top-1rem" id="usersCard" hidden>
             <div class="card-head"><h2><span class="card-ico">👥</span> المستخدمون</h2><span class="badge info" id="usersCount">0</span></div>
             <div class="row-actions u-justify-content-flex-end-margin-bottom-7rem"><button class="btn btn-primary" type="button" id="newUserBtn">➕ مستخدم جديد</button></div>
             <div class="table-wrap">
@@ -108,7 +108,7 @@
               <small id="licenseStatusSub">الأيام المتبقية</small>
               <span id="licenseStatusDays">—</span>
             </div>
-            <p class="muted" id="licenseInfo" class="u-margin-top-6rem"></p>
+            <p class="muted u-margin-top-6rem" id="licenseInfo"></p>
             <label class="muted u-display-block-margin-top-8rem"><strong>رقم التثبيت</strong></label>
             <div class="install-row">
               <input id="installId" readonly dir="ltr" />
@@ -155,7 +155,7 @@
             </div>
           </section>
 
-          <section class="card" id="licenseManageCard" class="u-margin-top-1rem" hidden>
+          <section class="card u-margin-top-1rem" id="licenseManageCard" hidden>
             <div class="card-head"><h2><span class="card-ico">🗝️</span> إدارة التراخيص</h2><span class="badge info">للمدير فقط</span></div>
             <div class="toolbar u-margin-bottom-8rem">
               <div class="field u-flex-0-0-160px">
@@ -207,12 +207,12 @@
               <label class="field toggle-row"><input id="logoInPrint" type="checkbox" checked /><span>إظهار الشعار في الوثائق المطبوعة</span></label>
               <div class="field u-margin-top-8rem"><label>اللون الرئيسي</label></div>
               <div class="color-palette" id="colorPalette">
-                <button type="button" class="color-dot" data-color="#c2410c" class="u-background-c2410c" aria-label="برتقالي"></button>
-                <button type="button" class="color-dot" data-color="#b91c1c" class="u-background-b91c1c" aria-label="أحمر"></button>
-                <button type="button" class="color-dot" data-color="#7c3aed" class="u-background-7c3aed" aria-label="بنفسجي"></button>
-                <button type="button" class="color-dot" data-color="#16a34a" class="u-background-16a34a" aria-label="أخضر"></button>
-                <button type="button" class="color-dot" data-color="#0f766e" class="u-background-0f766e" aria-label="فيروزي"></button>
-                <button type="button" class="color-dot" data-color="#1d4ed8" class="u-background-1d4ed8" aria-label="أزرق"></button>
+                <button type="button" class="color-dot u-background-c2410c" data-color="#c2410c" aria-label="برتقالي"></button>
+                <button type="button" class="color-dot u-background-b91c1c" data-color="#b91c1c" aria-label="أحمر"></button>
+                <button type="button" class="color-dot u-background-7c3aed" data-color="#7c3aed" aria-label="بنفسجي"></button>
+                <button type="button" class="color-dot u-background-16a34a" data-color="#16a34a" aria-label="أخضر"></button>
+                <button type="button" class="color-dot u-background-0f766e" data-color="#0f766e" aria-label="فيروزي"></button>
+                <button type="button" class="color-dot u-background-1d4ed8" data-color="#1d4ed8" aria-label="أزرق"></button>
               </div>
               <input type="hidden" id="primaryColor" value="#16a34a" />
               <div class="row-actions u-justify-content-flex-end-margin-top-8rem">
@@ -251,7 +251,7 @@
             </section>
           </form>
 
-          <section class="card" id="roomsCard" class="u-margin-top-1rem" hidden>
+          <section class="card u-margin-top-1rem" id="roomsCard" hidden>
             <div class="card-head"><h2><span class="card-ico">🧪</span> المخابر</h2><span class="badge info" id="roomsCount">0</span></div>
             <form id="roomForm" class="toolbar u-margin-bottom-8rem">
               <input type="hidden" id="roomId" />
