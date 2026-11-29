@@ -1,4 +1,4 @@
-<#
+﻿<#
     create-complete-package.ps1
     إنشاء حزمة التوزيع الكاملة لـ Amin-lab génie على Windows.
 
