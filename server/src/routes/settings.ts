@@ -1,6 +1,8 @@
 import { Router } from 'express';
+import { networkInterfaces } from 'node:os';
 import { requireAdmin, requireAuth } from '../middleware/auth.ts';
 import { validateBody } from '../middleware/validation.ts';
+import { PORT } from '../config.ts';
 import {
   activate,
   activity,
@@ -23,6 +25,28 @@ import {
 } from '../controllers/settingsController.ts';
 
 const router = Router();
+
+/**
+ * روابط تطبيق الأساتذة: عنوان الشبكة المحلية وعنوان Tailscale
+ * (نطاق 100.64.0.0/10) الذي يصل إلى الخادم من أي شبكة Wi-Fi أو بيانات الهاتف.
+ */
+router.get('/teacher-link', requireAuth, requireAdmin, (_req, res) => {
+  const addresses: { url: string; kind: 'tailscale' | 'lan'; iface: string }[] = [];
+  for (const [name, entries] of Object.entries(networkInterfaces())) {
+    for (const entry of entries ?? []) {
+      if (String(entry.family) !== 'IPv4' || entry.internal) continue;
+      const [a, b] = entry.address.split('.').map(Number);
+      const isTailscale = a === 100 && b >= 64 && b <= 127;
+      addresses.push({
+        url: `http://${entry.address}:${PORT}/mobile/index.html`,
+        kind: isTailscale ? 'tailscale' : 'lan',
+        iface: name,
+      });
+    }
+  }
+  addresses.sort((left, right) => (left.kind === right.kind ? 0 : left.kind === 'tailscale' ? -1 : 1));
+  res.json({ port: PORT, addresses, recommended: addresses[0]?.url ?? null });
+});
 
 router.get('/', requireAuth, info);
 
