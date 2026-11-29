@@ -58,7 +58,7 @@ function inflateRaw(data) {
   ], { input: data, maxBuffer: 256 * 1024 * 1024 });
 }
 
-function readZipEntries(buffer) {
+export function readZipEntries(buffer) {
   const entries = new Map();
   for (let offset = 0; offset + 30 <= buffer.length; ) {
     if (buffer.readUInt32LE(offset) !== 0x04034b50) break;
@@ -75,7 +75,7 @@ function readZipEntries(buffer) {
   return entries;
 }
 
-function entryData(entry) {
+export function entryData(entry) {
   if (!entry) return null;
   if (entry.method === 0) return entry.raw;
   if (entry.method === 8) return inflateRaw(entry.raw);
@@ -86,7 +86,7 @@ function entryData(entry) {
 /* 1) Node.js runtime                                                  */
 /* ------------------------------------------------------------------ */
 
-async function stageRuntime() {
+export async function stageRuntime() {
   const expected = join(RUNTIME_DIR, 'node.exe');
   if (existsSync(expected)) {
     const { execFileSync: run } = await import('node:child_process');
@@ -157,7 +157,7 @@ function readDeps(manifestPath) {
   return JSON.parse(readFileSync(manifestPath, 'utf8')).dependencies ?? {};
 }
 
-function stageProductionModules() {
+export function stageProductionModules() {
   const probe = join(VENDOR_MODULES, 'express', 'package.json');
   if (existsSync(probe)) {
     log('- production dependencies already staged');
@@ -221,7 +221,7 @@ function stageProductionModules() {
  * علناً (هو مضمّن في المثبت في كل الأحوال، لكنه يبقي المفاتيح غير قابلة للتصنيع
  * من مجرد رؤية المفتاح).
  */
-function stageProductionSecret() {
+export function stageProductionSecret() {
   const envPath = join(INSTALLER, '.env.production');
   if (existsSync(envPath)) {
     log('- production APP_SECRET already exists (reused)');
@@ -243,9 +243,12 @@ function stageProductionSecret() {
 
 /* ------------------------------------------------------------------ */
 
-log('=== تجهيز مكوّنات مثبت Windows ===');
-await stageRuntime();
-stageProductionModules();
-stageProductionSecret();
-log('');
-log('✔ جاهز — شغّل الآن: installer\\build-setup.cmd');
+const isCli = process.argv[1] && /stage-runtime\.mjs$/i.test(process.argv[1]);
+if (isCli) {
+  log('=== تجهيز مكوّنات مثبت Windows ===');
+  await stageRuntime();
+  stageProductionModules();
+  stageProductionSecret();
+  log('');
+  log('✔ جاهز — شغّل الآن: installer\\build-setup.cmd');
+}
