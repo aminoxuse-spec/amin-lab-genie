@@ -1,0 +1,32 @@
+name: Nightly runtime check
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stage-runtime:
+    name: Re-stage Node.js + verify checksum
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Re-stage runtime and vendor
+        run: node scripts/stage-runtime.mjs
+      - name: Verify staged node.exe runs
+        shell: cmd
+        run: installer\runtime\node.exe -v
+      - name: Verify vendor has express
+        shell: cmd
+        run: if not exist installer\vendor\node_modules\express\package.json (exit /b 1)
