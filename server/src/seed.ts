@@ -6,6 +6,7 @@ import { countUsers, createUser, findByUsername } from './models/User.ts';
 import { countRooms, listRooms, createRoom } from './models/LabRoom.ts';
 import { createInventory, listInventory } from './models/Inventory.ts';
 import { hashPassword } from './utils/security.ts';
+import { setSettings } from './models/Setting.ts';
 import { logger } from './utils/logger.ts';
 
 /** كلمة مرور قوية عشوائية (24 حرفاً) تُولَّد عند أول تشغيل إن لم تُضبط بالبيئة. */
@@ -13,11 +14,7 @@ function strongPassword(): string {
   return randomBytes(18).toString('base64url');
 }
 
-/**
- * تعبئة أولية: تُنفَّذ مرة واحدة فقط على قاعدة بيانات فارغة.
- * كلمات المرور تُؤخذ من ADMIN_PASSWORD / TEACHER_PASSWORD، وإلا تُولَّد عشوائياً
- * وتُكتب في data/first-run-credentials.txt بصلاحيات 600 فقط (لا تُطبع في السجل).
- */
+/** تعبئة أولية لمرة واحدة. تُفرض على المدير إعادة تعيين كلمة المرور الأولى. */
 export function seed(): void {
   if (countUsers() === 0) {
     const generated: Array<[string, string]> = [];
@@ -30,7 +27,7 @@ export function seed(): void {
     const teacherPassword = teacherFromEnv || strongPassword();
     if (!teacherFromEnv) generated.push(['teacher', teacherPassword]);
 
-    createUser({
+    const admin = createUser({
       username: 'admin',
       full_name: 'حجاج اول محمد الامين',
       role: 'admin',
@@ -42,6 +39,7 @@ export function seed(): void {
       role: 'teacher',
       password_hash: hashPassword(teacherPassword),
     });
+    setSettings({ 'auth.admin_password_change_required': '1' });
 
     if (generated.length > 0) {
       const file = join(DATA_DIR, 'first-run-credentials.txt');
@@ -50,14 +48,10 @@ export function seed(): void {
         ...generated.map(([username, password]) => `${username}\t${password}`),
       ];
       writeFileSync(file, `${lines.join('\n')}\n`, { mode: 0o600 });
-      try {
-        chmodSync(file, 0o600);
-      } catch {
-        /* على Windows قد لا تُدعم الصلاحيات — الملف يبقى داخل data المحمي */
-      }
+      try { chmodSync(file, 0o600); } catch { /* Windows */ }
       logger.warn('تم توليد كلمات مرور قوية للحسابات الأولى', { file });
     }
-    logger.info('تم إنشاء الحسابات الأولية (admin / teacher)');
+    logger.info('تم إنشاء الحسابات الأولية (admin / teacher)', { adminId: admin.id });
   }
 
   if (countRooms() === 0) {
@@ -84,13 +78,9 @@ export function seed(): void {
       ['CHM-004', 'ماء مقطر', 'chemical', 15, 'لتر', 'رف E', 3],
       ['CHM-005', 'كاشف الفينولفتالين', 'chemical', 4, 'قارورة', 'خزانة المواد', 1],
     ] as const;
-
     for (const [code, name, category, quantity, unit, location, min_quantity] of items) {
       createInventory({ code, name, category, quantity, unit, location, min_quantity });
     }
     logger.info('تم إنشاء جرد تجريبي', { items: items.length });
   }
-
-  // استعمال الزمن يبدأ فارغاً — لا بيانات تجريبية.
 }
-

@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express';
 import { verifyToken, type TokenPayload } from '../utils/security.ts';
 import { findById, type User } from '../models/User.ts';
+import { allSettings } from '../models/Setting.ts';
 
 export type AuthedRequest = Request & { auth?: TokenPayload; currentUser?: User };
 
@@ -24,6 +25,12 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   const authed = req as AuthedRequest;
   authed.auth = payload;
   authed.currentUser = user;
+  const mustChange = user.role === 'admin' && allSettings()['auth.admin_password_change_required'] === '1';
+  const isPasswordChange = req.originalUrl.split('?')[0] === '/api/auth/password';
+  if (mustChange && !isPasswordChange) {
+    res.status(403).json({ code: 'PASSWORD_CHANGE_REQUIRED', error: 'يجب تغيير كلمة مرور المدير قبل استخدام النظام.' });
+    return;
+  }
   next();
 };
 

@@ -17,19 +17,16 @@ router.post(
 );
 
 router.get('/me', requireAuth, controller.me);
-
 router.get('/users', requireAuth, requireAdmin, controller.index);
-
 router.put(
   '/password',
   requireAuth,
   validateBody({
     current_password: { type: 'string', required: true, minLength: 6, maxLength: 120 },
-    new_password: { type: 'string', required: true, minLength: 6, maxLength: 120 },
+    new_password: { type: 'string', required: true, minLength: 12, maxLength: 120 },
   }),
   controller.changePassword,
 );
-
 router.put(
   '/users/:id',
   requireAuth,
@@ -43,9 +40,7 @@ router.put(
   }),
   controller.update,
 );
-
 router.delete('/users/:id', requireAuth, requireAdmin, controller.remove);
-
 router.post(
   '/users',
   requireAuth,
