@@ -897,18 +897,15 @@
           }));
         } catch (e) { /* التخزين قد يكون معطّلاً — نكتفي بفحص واحد لكل تحميل صفحة */ }
       }
-      fetch('/api/health')
-        .then(function (response) { return response.json(); })
+      App.api('/health')
         .then(function (data) {
           installed = (data && data.version) || '';
-          return fetch('https://api.github.com/repos/aminoxuse-spec/amin-lab-genie/releases/latest', {
-            headers: { Accept: 'application/vnd.github+json' }
-          });
+          // عبر الخادم: سياسة CSP تمنع connect-src إلى api.github.com
+          return App.api('/app/latest-release').catch(function () { return null; });
         })
-        .then(function (response) { return response && response.ok ? response.json() : null; })
         .then(function (release) {
-          var latest = release && release.tag_name ? String(release.tag_name).replace(/^v/, '').split('-')[0] : '';
-          var url = (release && release.html_url) || 'https://github.com/aminoxuse-spec/amin-lab-genie/releases/latest';
+          var latest = release && release.version ? String(release.version) : '';
+          var url = (release && release.url) || 'https://github.com/aminoxuse-spec/amin-lab-genie/releases/latest';
           remember(latest, url);
           if (!latest || !installed) return;
           function compareVersions(a, b) {

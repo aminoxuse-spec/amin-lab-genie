@@ -37,6 +37,43 @@ function readVersion(): { version: string; appliedAt: string } | null {
   }
 }
 
+/**
+ * أحدث إصدار منشور على GitHub — يُجلب من الخادم لا من المتصفح، لأن سياسة
+ * CSP تمنع connect-src إلى api.github.com. الفشل صامت (بلا إنترنت).
+ */
+let releaseCache: { at: number; value: { version: string; url: string } | null } = { at: 0, value: null };
+const RELEASE_TTL_MS = 6 * 60 * 60 * 1000;
+const RELEASE_FAILURE_TTL_MS = 10 * 60 * 1000;
+
+router.get('/latest-release', requireAuth, async (_req, res) => {
+  const ttl = releaseCache.value ? RELEASE_TTL_MS : RELEASE_FAILURE_TTL_MS;
+  if (Date.now() - releaseCache.at < ttl) {
+    res.json(releaseCache.value ?? { version: null, url: null });
+    return;
+  }
+  try {
+    const response = await fetch(
+      'https://api.github.com/repos/aminoxuse-spec/amin-lab-genie/releases/latest',
+      {
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'amin-lab-genie' },
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+    if (!response.ok) throw new Error(`GitHub ${response.status}`);
+    const release = (await response.json()) as { tag_name?: string; html_url?: string };
+    const version = String(release.tag_name ?? '').replace(/^v/, '').split('-')[0];
+    const value = version ? { version, url: release.html_url ?? '' } : null;
+    releaseCache = { at: Date.now(), value };
+    res.json(value ?? { version: null, url: null });
+  } catch (error) {
+    releaseCache = { at: Date.now(), value: null };
+    logger.debug('تعذّر جلب أحدث إصدار', {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    res.json({ version: null, url: null });
+  }
+});
+
 /** حالة طبقة تحديث الواجهة. */
 router.get('/client-update', requireAuth, (_req, res) => {
   const version = readVersion();
