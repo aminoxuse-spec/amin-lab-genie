@@ -118,16 +118,25 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # المستودع يستعمل Immutable releases: لا يمكن رفع ملفات إلى إصدار منشور.
+          # لذلك ننشئه مسودة، نرفع المثبتين، ثم ننشره — وإلا بقي الإصدار بلا ملفات.
           gh release view "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY"
-          if ($LASTEXITCODE -ne 0) {
+          $created = $LASTEXITCODE -ne 0
+          if ($created) {
             if (Test-Path release-notes.md) {
               gh release create "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY" `
-                --title "$env:GITHUB_REF_NAME" --notes-file release-notes.md
+                --draft --title "$env:GITHUB_REF_NAME" --notes-file release-notes.md
             } else {
               gh release create "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY" `
-                --title "$env:GITHUB_REF_NAME" --generate-notes
+                --draft --title "$env:GITHUB_REF_NAME" --generate-notes
             }
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           Get-ChildItem installers\*.exe | ForEach-Object {
             gh release upload "$env:GITHUB_REF_NAME" $_.FullName --repo "$env:GITHUB_REPOSITORY" --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if ($created) {
+            gh release edit "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY" --draft=false
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
