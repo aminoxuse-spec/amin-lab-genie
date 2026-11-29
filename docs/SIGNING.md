@@ -42,8 +42,8 @@ installer\build-setup.cmd
 
 ```powershell
 signtool sign /fd SHA256 /f keys/code-signing.pfx /p $env:AMIN_SIGN_PASSWORD `
-  /tr http://timestamp.digicert.com /td SHA256 installer/output/Amin-Lab-Genie-Setup-1.5.3.exe
-signtool verify /pa /q installer/output/Amin-Lab-Genie-Setup-1.5.3.exe
+  /tr http://timestamp.digicert.com /td SHA256 installer/output/Amin-Lab-Genie-Setup-1.5.4.exe
+signtool verify /pa /q installer/output/Amin-Lab-Genie-Setup-1.5.4.exe
 ```
 
 ## ملاحظات

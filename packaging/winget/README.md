@@ -5,7 +5,7 @@ community repository (`microsoft/winget-pkgs`). They are kept here so the
 installer URL and SHA-256 travel with the version they describe.
 
 ```
-manifests/a/AminLab/AminLabGenie/1.5.3/
+manifests/a/AminLab/AminLabGenie/1.5.4/
 ├─ AminLab.AminLabGenie.yaml                 # version
 ├─ AminLab.AminLabGenie.installer.yaml       # URL + SHA-256 + Inno Setup metadata
 └─ AminLab.AminLabGenie.locale.en-US.yaml    # name, publisher, description
@@ -25,7 +25,7 @@ checkout.
 
 ```powershell
 winget validate --manifest packaging\winget\AminLab.AminLabGenie.singleton.yaml
-winget validate --manifest packaging\winget\manifests\a\AminLab\AminLabGenie\1.5.3
+winget validate --manifest packaging\winget\manifests\a\AminLab\AminLabGenie\1.5.4
 ```
 
 The first command is the one that is verified locally (winget 1.29 reports
