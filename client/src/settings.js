@@ -418,6 +418,71 @@
       });
   }
 
+  /** روابط تطبيق الأساتذة (شبكة محلية + Tailscale) مع رمز QR للمسح. */
+  function loadTeacherLink() {
+    var card = document.getElementById('teacherAppCard');
+    if (!card) return;
+    if (!App.isAdmin()) { card.hidden = true; return; }
+    App.api('/settings/teacher-link')
+      .then(function (data) {
+        var select = document.getElementById('teacherAppUrl');
+        var badge = document.getElementById('teacherAppBadge');
+        var qrBox = document.getElementById('teacherAppQr');
+        var hint = document.getElementById('teacherAppHint');
+        var list = (data && data.addresses) || [];
+        card.hidden = false;
+        select.innerHTML = '';
+        list.forEach(function (item) {
+          var option = document.createElement('option');
+          option.value = item.url;
+          option.textContent = (item.kind === 'tailscale' ? 'Tailscale (أي شبكة) — ' : 'شبكة محلية — ') + item.url;
+          select.appendChild(option);
+        });
+        badge.textContent = list.length ? list.length + ' عنوان' : 'لا عنوان';
+        if (!list.length) {
+          qrBox.innerHTML = '';
+          hint.textContent = 'لم يُعثر على عنوان صالح: تأكد من اتصال الحاسوب بشبكة، أو ثبّت Tailscale ليعمل من أي شبكة.';
+          return;
+        }
+        var render = function () {
+          var url = select.value;
+          qrBox.innerHTML = '';
+          if (!url || !window.QRKit) return;
+          window.QRKit.image(url, 220)
+            .then(function (src) {
+              var img = document.createElement('img');
+              img.src = src;
+              img.width = 220;
+              img.height = 220;
+              img.alt = 'رمز QR لتطبيق الأساتذة';
+              qrBox.appendChild(img);
+            })
+            .catch(function () {});
+        };
+        select.onchange = render;
+        if (!card.dataset.bound) {
+          card.dataset.bound = '1';
+          document.getElementById('teacherAppCopy').addEventListener('click', function () {
+            var url = select.value;
+            if (!url) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(url)
+                .then(function () { App.toast('تم نسخ الرابط', 'info'); })
+                .catch(function () { App.toast(url, 'info'); });
+            } else {
+              App.toast(url, 'info');
+            }
+          });
+        }
+        var hasTailscale = list.some(function (item) { return item.kind === 'tailscale'; });
+        hint.textContent = hasTailscale
+          ? 'عنوان Tailscale متاح: يصل إلى هذا الخادم من أي Wi-Fi أو بيانات الهاتف بعد تثبيت Tailscale على الجهازين.'
+          : 'لا يوجد عنوان Tailscale الآن: ثبّته على هذا الحاسوب وعلى هواتف الأساتذة ليصبح التطبيق يعمل من أي شبكة.';
+        render();
+      })
+      .catch(function () { card.hidden = true; });
+  }
+
   function initTabs() {
     var tabs = document.querySelectorAll('.settings-tab');
     var panels = document.querySelectorAll('.settings-panel');
@@ -425,7 +490,10 @@
       tab.addEventListener('click', function () {
         tabs.forEach(function (other) { other.classList.toggle('active', other === tab); });
         panels.forEach(function (panel) { panel.hidden = panel.dataset.panel !== tab.dataset.tab; });
-        if (tab.dataset.tab === 'general') loadBackups();
+        if (tab.dataset.tab === 'general') {
+          loadBackups();
+          loadTeacherLink();
+        }
         if (tab.dataset.tab === 'identity') loadSections();
         if (tab.dataset.tab === 'activity') loadActivity();
       });
@@ -454,6 +522,7 @@
           renderRooms();
         }
         loadBackups();
+        loadTeacherLink();
         loadSections();
       })
       .catch(function (error) { App.toast(error.message, 'error'); });
