@@ -1,250 +1,303 @@
 # Amin-Lab -Pro🔬 🧪
 
-نظام متكامل لإدارة مختبر العلوم في المدرسة: الجرد، الإعارة المتعددة الأصناف، استعمال الزمن، فحص الجودة (QC)، والتقارير اليومية والأسبوعية مع طباعة احترافية.
+A complete management system for a school science laboratory: inventory,
+multi-item borrowing, timetable, quality checks (QC), and daily/weekly reports
+with print-ready documents.
 
-> **الحالة:** v1.5.3 — يعمل محلياً على Node.js 22+ (تم اختباره على Node 26) بقاعدة بيانات SQLite مدمجة (`node:sqlite`) بدون أي تبعيات أصلية.
+**العربية:** [README.ar.md](README.ar.md)
 
----
-
-## ✨ المميزات
-
-| القسم | الوصف |
-|------|--------|
-| **الجرد** | أجهزة / زجاجيات / مواد كيميائية، الكمية المتاحة، الحد الأدنى، تاريخ الصلاحية، بحث وتصفية، و**سلة محذوفات** لاسترجاع أي صنف محذوف أو حذفه نهائياً |
-| **الإعارة** | عملية واحدة تجمع العتاد + المواد الكيميائية (الكمية، الحالة: صالح/مستهلك، ملاحظات)، اسم الأستاذ والمستوى والقسم، خصم تلقائي، إرجاع كلي/جزئي، تسجيل التالف والمفقود، و**وصل إعارة قابل للطباعة** |
-| **استعمال الزمن** | جدول أسبوعي تفاعلي (08:00–18:00) مع **كشف تعارض القاعة** تلقائياً |
-| **فحص الجودة** | تسجيل نتائج الفحص (سليم/منخفض/تالف/منتهي) ومزامنة الكميات مع الجرد |
-| **التقارير والإحصائيات** | يومي، أسبوعي، الأساتذة، العتاد، المواد الكيميائية، والتأخر — مع مؤشرات تلقائية، اختيار الفترة، تصدير **Excel/CSV**، وطباعة **PDF** |
-| **الحسابات** | مدير المختبر (كل الصلاحيات) وأستاذ (يرى بياناته فقط) |
-| **PWA** | قابل للتثبيت على الحاسوب/الهاتف مع Service Worker |
+> **Status:** v1.5.3 — runs locally on Node.js 22+ (tested on Node 26) with an
+> embedded SQLite database (`node:sqlite`) and no native dependencies.
 
 ---
 
-## 🧭 الأقسام وشريط الأدوات
+## ✨ Features
 
-الشريط الجانبي يضم: **الرئيسية · التجارب · استعمال الزمن الأساتذة · الإعارة · المواد الكيميائية · الزجاجيات · العتاد · التقارير والإحصائيات · الإعدادات**.
+| Area | What it does |
+|------|--------------|
+| **Inventory** | Equipment / glassware / chemicals, available quantity, minimum level, expiry date, search and filters, and a **recycle bin** to restore or permanently delete any removed item |
+| **Borrowing** | One transaction that combines equipment and chemicals (quantity, condition: usable/consumed, notes), teacher name, class and section, automatic stock deduction, full/partial return, damaged and lost tracking, and a **printable borrowing receipt** |
+| **Timetable** | Interactive weekly grid (08:00–18:00) with automatic **room-clash detection** |
+| **Quality checks** | Record check results (good/low/damaged/expired) and sync quantities back to the inventory |
+| **Reports and statistics** | Daily, weekly, per-teacher, equipment, chemicals and overdue reports with automatic indicators, date-range selection, **Excel/CSV** export and **PDF** printing |
+| **Accounts** | Lab manager (full access) and teacher (own data only) |
+| **PWA** | Installable on desktop or phone with a service worker |
 
-كل قسم يحتوي شريط أدوات موحّداً:
+---
 
-| الزر | الوظيفة |
+## 🧭 Sections and toolbar
+
+The sidebar contains: **Home · Experiments · Teacher timetable · Borrowing ·
+Chemicals · Glassware · Equipment · Reports and statistics · Settings**.
+
+Every section shares one toolbar:
+
+| Button | Action |
 |---|---|
-| ⬆️ استيراد | استيراد بيانات من ملف CSV مع تقرير بالنتائج لكل سطر |
-| 🖨️ طباعة | طباعة الصفحة الحالية أو حفظها PDF |
-| ➕ إضافة | إضافة سجل جديد (صنف، إعارة، حصة، فحص، مستخدم…) |
-| ✏️ تعديل | تعديل السجل المحدد في الجدول (أو الحصة بالنقر عليها) |
+| ⬆️ Import | Import rows from a CSV file with a per-row result report |
+| 🖨️ Print | Print the current page or save it as PDF |
+| ➕ Add | Add a new record (item, borrowing, lesson, check, user…) |
+| ✏️ Edit | Edit the selected table row (or click a lesson in the timetable) |
 
-صيغ الاستيراد: الجرد `code,name,category,quantity,unit,min_quantity,location,expiry_date` · الفحوصات `code,status,quantity_found,check_date,notes` · استعمال الزمن `day,start,end,class,subject,room` · الإعارة `date,start,end,class,subject,code,quantity,condition,notes` · المستخدمون `username,full_name,password,role`.
+CSV columns: inventory `code,name,category,quantity,unit,min_quantity,location,expiry_date` ·
+checks `code,status,quantity_found,check_date,notes` · timetable `day,start,end,class,subject,room` ·
+borrowing `date,start,end,class,subject,code,quantity,condition,notes` · users `username,full_name,password,role`.
 
-## 🚀 البدء السريع
+## 🚀 Quick start
 
 ```bash
-# 1) المتطلبات: Node.js 22.18+ (يتضمن node:sqlite)
+# 1) Requirements: Node.js 22.18+ (includes node:sqlite)
 node -v
 
-# 2) تثبيت التبعيات (الوحيدة: express)
+# 2) Install dependencies (the only one is express)
 npm install
 
-# 3) التشغيل
+# 3) Run
 npm start
 # → http://localhost:3000
 ```
 
-**الحسابات الأولى** (تُنشأ عند أول تشغيل على قاعدة فارغة):
+**First accounts** (created on the first run against an empty database):
 
-| المستخدم | الصلاحية | كلمة المرور |
-|----------|----------|-------------|
-| `admin` | مدير المختبر | من `ADMIN_PASSWORD` أو مولّدة قوية |
-| `teacher` | أستاذ | من `TEACHER_PASSWORD` أو مولّدة قوية |
+| User | Role | Password |
+|------|------|----------|
+| `admin` | Lab manager | from `ADMIN_PASSWORD`, or a strong generated one |
+| `teacher` | Teacher | from `TEACHER_PASSWORD`, or a strong generated one |
 
-إذا لم تضبط كلمتي المرور، يولّد الخادم كلمتين قويتين ويكتبهما في
-`data/first-run-credentials.txt` بصلاحيات `600` (لا تُطبع في السجل).
-لتغيير كلمة مرور لاحقاً دون كتابتها في الطرفية: `npm run set-password -- admin`
-(النتيجة في `data/credentials.txt`).
+If neither password is set, the server generates two strong passwords and writes
+them to `data/first-run-credentials.txt` with `600` permissions (they are never
+printed to the log). To change a password later without typing it in a terminal:
+`npm run set-password -- admin` (the result goes to `data/credentials.txt`).
 
-> ⚠️ لا توجد كلمات مرور افتراضية معروفة. راجع `docs/SECURITY.md` و`docs/DEPLOYMENT.md` قبل النشر على الإنترنت.
+> ⚠️ There are no well-known default passwords. Read `docs/SECURITY.md` and
+> `docs/DEPLOYMENT.md` before exposing the server to the internet.
 
-**حماية الأسرار قبل الإيداع (`pre-commit`) — تلقائية بعد `npm install`:**
+**Secret protection before commit (`pre-commit`) — automatic after `npm install`:**
 
-`npm install` يشغّل `prepare` → `scripts/setup-hooks.mjs` فيضبط `core.hooksPath`
-تلقائياً. للتفعيل أو التحقق يدوياً:
+`npm install` runs `prepare` → `scripts/setup-hooks.mjs`, which sets
+`core.hooksPath` for you. To enable or check it manually:
 
 ```bash
-# التفعيل: يجعل Git يستخدم hooks المستودع بدل .git/hooks
+# Enable: makes Git use the repository hooks instead of .git/hooks
 git config core.hooksPath .githooks
 
-# التحقق من التفعيل
-git config --get core.hooksPath   # يجب أن يطبع: .githooks
+# Verify (must print: .githooks)
+git config --get core.hooksPath
 ```
 
-يرفض الـ hook الإيداع إذا ضمّ: `keys/`، `.env` وأي `.env.local|production|staging|…`،
-`.npmrc`، `.git-credentials`، `keystore.properties`، `credentials.txt`، أو ملفات
-`*.pfx`/`*.p12`/`*.jks`/`*.p8`/`*.key`/`*.pem`/`*.kdbx`/`*.ovpn`، أو `id_rsa`.
-المفاتيح **العامة** (`*-public.key`) وملفات القوالب (`.env.example`) مسموحة.
+The hook rejects a commit that contains `keys/`, `.env` or any
+`.env.local|production|staging|…`, `.npmrc`, `.git-credentials`,
+`keystore.properties`, `credentials.txt`, `*.pfx`/`*.p12`/`*.jks`/`*.p8`/`*.key`/
+`*.pem`/`*.kdbx`/`*.ovpn`, or `id_rsa`. **Public** keys (`*-public.key`) and
+template files (`.env.example`) are allowed.
 
-> `core.hooksPath` إعداد محلي لا يُدفع مع الفرع، ولهذا يفعّله `npm install` في كل نسخة
-> (ولن يُفشل التثبيت إن لم يوجد Git). الاختبار السريع: `git add installer/.env.production`
-> ثم `git commit` — يجب أن ينتهي بالرمز 1 ورسالة «رُفض الإيداع»، وبعدها
+> `core.hooksPath` is local configuration and is not pushed with the branch, which
+> is why `npm install` enables it in every clone (and never fails when Git is
+> absent). Quick check: `git add installer/.env.production`, then `git commit` —
+> it must exit with code 1 and the “commit rejected” message; then run
 > `git restore --staged installer/.env.production`.
 
 ---
 
-## 📁 هيكل المشروع
+## 📁 Project layout
 
 ```
 amin-lab-genie/
 ├─ server/src/
-│  ├─ index.ts              نقطة الدخول (seed + listen + نسخ احتياطي يومي)
-│  ├─ app.ts                بناء تطبيق Express وربط المسارات
-│  ├─ db.ts                 اتصال SQLite + المخطط + أدوات الاستعلام
-│  ├─ config.ts             الإعدادات (PORT, DB_PATH, APP_SECRET…)
-│  ├─ seed.ts               البيانات الأولية
+│  ├─ index.ts              entry point (seed + listen + daily backup)
+│  ├─ app.ts                Express app and route wiring
+│  ├─ db.ts                 SQLite connection, schema and query helpers
+│  ├─ config.ts             settings (PORT, DB_PATH, APP_SECRET…)
+│  ├─ seed.ts               initial data
 │  ├─ models/               User, Inventory, BorrowingSession, BorrowingItem,
 │  │                        Schedule, LabRoom, QCCheck, associations
 │  ├─ controllers/          auth, inventory, borrowing, schedule, qc, report
 │  ├─ routes/               auth, inventory, borrowing, schedule, qc, reports
-│  ├─ middleware/           auth.ts (JWT/HMAC)، validation.ts
-│  └─ utils/                security.ts، logger.ts، backup.ts
-├─ client/src/              واجهة PWA (HTML/CSS/JS بدون إطار عمل)
-│  ├─ index.html            تسجيل الدخول
-│  ├─ dashboard.html        لوحة التحكم
+│  ├─ middleware/           auth.ts (JWT/HMAC), validation.ts
+│  └─ utils/                security.ts, logger.ts, backup.ts
+├─ client/src/              PWA front end (HTML/CSS/JS, no framework)
+│  ├─ index.html            sign-in
+│  ├─ dashboard.html        dashboard
 │  ├─ inventory/ borrowing/ schedule/ qc/ reports/
-│  ├─ assets/icons/         أيقونات 192/512 + favicon
+│  ├─ assets/icons/         192/512 icons + favicon
 │  ├─ manifest.json  sw.js  PWA
-│  └─ style.css  app.js     التصميم والمنطق المشترك
-├─ installer/               Inno Setup + سكربتات Windows
-├─ docs/                    API، النشر، الأمن، سجل التغييرات
+│  └─ style.css  app.js     shared styling and logic
+├─ installer/               Inno Setup + Windows scripts
+├─ packaging/winget/        winget manifests and submission notes
+├─ docs/                    API, deployment, security, changelog
 ├─ tests/                   unit/ + integration/ (node:test)
-├─ scripts/                 make-icons.mjs، create-package.mjs
-└─ release/                 الحزم الجاهزة للتحميل (ZIP)
+├─ scripts/                 make-icons.mjs, create-package.mjs, stage-runtime.mjs
+└─ release/                 ready-to-download ZIP packages
 ```
 
 ---
 
-## 🧰 الأوامر
+## 🧰 Commands
 
-| الأمر | الوظيفة |
-|------|---------|
-| `npm start` | تشغيل الخادم مباشرة من TypeScript (Node 22.18+ مع type stripping) |
-| `npm run dev` | تشغيل مع إعادة التحميل التلقائي |
-| `npm run build` | تحويل TypeScript إلى `server/dist` |
-| `npm run serve:dist` | تشغيل نسخة JavaScript المبنية |
-| `npm run typecheck` | فحص الأنواع دون توليد ملفات |
-| `npm test` | 50 اختباراً (وحدة + تكامل) — تُشغَّل تلقائياً قبل بناء المثبت |
-| `npm run icons` | إعادة توليد أيقونات PWA |
-| `npm run package` | إنشاء ملف ZIP للتوزيع في `release/` |
-| `npm run backup` | نسخة احتياطية لقاعدة البيانات |
+| Command | Purpose |
+|---------|---------|
+| `npm start` | Run the server directly from TypeScript (Node 22.18+ type stripping) |
+| `npm run dev` | Run with automatic reload |
+| `npm run build` | Compile TypeScript to `server/dist` |
+| `npm run serve:dist` | Run the compiled JavaScript build |
+| `npm run typecheck` | Type-check without emitting files |
+| `npm test` | Unit + integration tests — also run before every installer build |
+| `npm run icons` | Regenerate the PWA icons |
+| `npm run package` | Build a distribution ZIP in `release/` |
+| `npm run backup` | Back up the database |
 
 ---
 
-## 🔳 رموز QR والملصقات
+## 🔳 QR codes and labels
 
-- **لكل وسيلة رمز QR**: زر «🔳 QR» في سطر الجرد يعرض البطاقة، مع تنزيل الرمز صورة PNG أو طباعة ملصق.
-- **ملصقات A4**: صفحة [labels.html](client/src/labels.html) تطبع **10 أو 21 أو 40 ملصقاً في الصفحة**
-  على ورق A4 (QR + الرمز + الاسم + اسم المؤسسة)، مع فلترة بالفئة والبحث.
-- **مسح QR**: زر «🔳 مسح QR» في الشريط العلوي يعمل بالكاميرا أو قارئ USB أو صورة أو كتابة رقم الجرد،
-  ويفتح بطاقة الوسيلة للتعديل أو تسجيل حركة. عند تشابه الرمز يعرض الماسح كل المطابقات لتختار.
-- **الترخيص**: عبارة «نسخة تجريبية» الحمراء على الملصقات تختفي بعد التفعيل من **الإعدادات ← الترخيص**.
+- **A QR code per item**: the «🔳 QR» button on each inventory row shows the
+  card, with PNG download or label printing.
+- **A4 label sheets**: [labels.html](client/src/labels.html) prints **10, 21 or 40
+  labels per page** on A4 (QR + code + name + institution), with category filters
+  and search.
+- **QR scanning**: the «🔳 مسح QR» button in the top bar accepts a camera, a USB
+  scanner, an image or a typed inventory code, then opens the item card for
+  editing or for recording a movement. When codes are similar, the scanner lists
+  every match so you can pick one.
+- **Licence**: the red “trial version” note on labels disappears once the licence
+  is activated in **Settings → Licence**.
 
-النظام يعمل **تجربةً مجانية 30 يوماً** تبدأ من أول تشغيل. بعد انتهائها تُقفل واجهات العمل
-(الجرد، الإعارة، الزمن، الفحوصات، التجارب، التقارير) بشاشة قفل، وتبقى صفحة الإعدادات مفتوحة
-حتى يُدخل المدير مفتاحاً صالحاً؛ البيانات لا تُمسّ.
+The system runs a **30-day free trial** from the first launch. Afterwards the
+working screens (inventory, borrowing, timetable, checks, experiments, reports)
+are replaced by a lock screen, while Settings stays available so the manager can
+enter a valid key; data is never touched.
 
 ```bash
-npm run license   # يطبع مفتاحاً دائماً مشتقاً من APP_SECRET
+npm run license   # prints a permanent key derived from APP_SECRET
 ```
 
-> **إلزامي:** اضبط `APP_SECRET` قبل التوزيع (يُشتق منه المفتاح الدائم ويُوقّع به الدخول).
-> بدون ضبطه لا تُقبل المفاتيح المشتقة إطلاقاً، وتبقى المفاتيح المولّدة من «الإعدادات ← الترخيص» صالحة.
-> راجع [.env.example](.env.example).
+> **Required:** set `APP_SECRET` before distributing (the permanent key is derived
+> from it and sessions are signed with it). Without it, derived keys are rejected
+> entirely, and only keys generated from **Settings → Licence** stay valid.
+> See [.env.example](.env.example).
 
-## 🏫 الشعار والإمضاءات
+## 🏫 Branding and signatures
 
-من **الإعدادات ← عام**:
+From **Settings → General**:
 
-- **اسم المؤسسة** بالعربية وبالفرنسية.
-- **شعار المؤسسة**: أي صورة (PNG/JPG/SVG) — تُصغَّر تلقائياً إلى 512 بكسل كحد أقصى قبل الحفظ.
-- **إظهار الشعار في الطباعة**: أزل العلامة لإخفائه من الوثائق المطبوعة فقط.
-- **الإمضاءات الثلاث**: الملحق الرئيسي بالمخبر، مستشار(ة) التربية، مدير(ة) المؤسسة
-  (الاسم بالعربية وبالفرنسية لكل منهم) + ختم دائري باسم المؤسسة.
+- **Institution name** in Arabic and French.
+- **Institution logo**: any image (PNG/JPG/SVG), downscaled to at most 512 px before saving.
+- **Show the logo in printouts**: clear the checkbox to hide it from printed documents only.
+- **The three signatures**: lab supervisor, education counsellor, head of institution
+  (Arabic and French name for each) plus a circular institution stamp.
 
-يظهر الشعار في صفحة الدخول والقائمة والصفحة الرئيسية وفي **رأس كل وثيقة مطبوعة**،
-وتظهر الإمضاءات الثلاث في أسفلها (وصل الإعارة، التقارير، الجرد، الإعارة، استعمال الزمن، التجارب).
+The logo appears on the sign-in page, the sidebar, the home page and in the
+**header of every printed document**, with the three signatures at the bottom
+(borrowing receipt, reports, inventory, borrowing, timetable, experiments).
 
-## 🖼️ الشعار
+## 🖼️ Logo
 
-ضع شعار المدرسة/المختبر في المسار التالي وسيظهر تلقائياً في صفحة الدخول والشريط الجانبي:
+Drop the school/lab logo at:
 
 ```
 client/src/assets/icons/logo.png
 ```
 
-- يُستحسن مربّع (1024×1024 أو 512×512) بخلفية شفّافة أو داكنة.
-- إن لم يوجد الملف يبقى الشعار النصّي الاحتياطي «AL» بدون أي خطأ.
-- لتحديث أيقونات PWA بنفس الشعار: استبدل `icon-192.png` و`icon-512.png` بنسختين من الشعار بالحجمين المذكورين ثم `npm run package`.
+- A square image (1024×1024 or 512×512) with a transparent or dark background works best.
+- When the file is missing, the fallback “AL” wordmark is used without any error.
+- To refresh the PWA icons with the same logo, replace `icon-192.png` and
+  `icon-512.png` with two resized copies and run `npm run package`.
 
-## ⚙️ متغيّرات البيئة
+## ⚙️ Environment variables
 
-| المتغيّر | الافتراضي | الوصف |
-|---------|-----------|--------|
-| `PORT` | `3000` | منفذ الخادم |
-| `HOST` | `0.0.0.0` | عنوان الاستماع |
-| `DB_PATH` | `data/amin-lab-genie.sqlite` | ملف قاعدة البيانات |
-| `DATA_DIR` | `data` | مجلد البيانات والنسخ الاحتياطية |
-| `CLIENT_DIR` | `client/src` | مجلد الواجهة |
-| `APP_SECRET` | (قيمة تطوير) | مفتاح توقيع الجلسات واشتقاق الترخيص — **إلزامي في الإنتاج** |
-| `SESSION_TTL` | `28800` | مدة الجلسة بالثواني (8 ساعات) |
-| `BACKUP_RETENTION` | `14` | عدد النسخ الاحتياطية المحفوظة |
-| `TRIAL_DAYS` | `30` | مدة الفترة التجريبية بالأيام |
-| `ADMIN_PASSWORD` | (مولّدة) | كلمة مرور المدير عند أول تشغيل فقط |
-| `TEACHER_PASSWORD` | (مولّدة) | كلمة مرور الأستاذ عند أول تشغيل فقط |
+| Variable | Default | Description |
+|---------|---------|-------------|
+| `PORT` | `3000` | Server port |
+| `HOST` | `0.0.0.0` | Listen address |
+| `DB_PATH` | `data/amin-lab-genie.sqlite` | Database file |
+| `DATA_DIR` | `data` | Data and backup directory |
+| `CLIENT_DIR` | `client/src` | Front-end directory |
+| `APP_SECRET` | (development value) | Session signing and licence derivation key — **required in production** |
+| `SESSION_TTL` | `28800` | Session lifetime in seconds (8 hours) |
+| `BACKUP_RETENTION` | `14` | Number of backups kept |
+| `TRIAL_DAYS` | `30` | Trial length in days |
+| `ADMIN_PASSWORD` | (generated) | Manager password on the first run only |
+| `TEACHER_PASSWORD` | (generated) | Teacher password on the first run only |
 
-انسخ [.env.example](.env.example) إلى `.env` واضبط قيمه قبل التوزيع.
-
----
-
-## 📦 التوزيع والتثبيت على Windows
-
-1. **حزمة ZIP:** `npm run package` → `release/Amin-Lab-Genie-v1.5.3.zip` (+ ملف `.sha256`).
-2. **فك الضغط** ثم `npm install && npm start` (أو `installer\check-environment.cmd` للتحقق).
-3. **بناء مثبت Windows:** `installer\build-setup.cmd` (يتطلب [Inno Setup 6](https://jrsoftware.org/isdl.php) وNode.js 22+) → `installer\output\Amin-Lab-Genie-Setup-1.5.3.exe`.
-4. بديل على Windows: `.\create-complete-package.ps1 -IncludeTests`.
-
-**رقم الإصدار والتوقيع:** `build-setup.cmd` يقرأ الإصدار من `package.json` ويمرّره إلى ISCC
-بـ `/DMyAppVersion=…` (لا تكرار له في `.iss`، وبناؤهما مباشرة بدون `/D` يفشل برسالة صريحة).
-لتوقيع المثبتين ضع الشهادة في `keys\code-signing.pfx` واضبط `AMIN_SIGN_PASSWORD`
-(أو `AMIN_SIGN_PASSWORD_FILE` بملف أول سطره كلمة المرور)، ويمكن تغيير المسار بـ `AMIN_SIGN_PFX`
-وأداة التوقيع بـ `AMIN_SIGNTOOL`. السكربت يوقّع مثبتَي الإصدار الحالي فقط ثم يتحقق منهما
-بـ `signtool verify /pa`. بدون شهادة يتخطّى التوقيع برسالة، ومع `AMIN_REQUIRE_SIGN=1`
-يفشل البناء بدل التخطي (ومسار خاطئ في `AMIN_SIGN_PFX` يفشل دائماً).
-
-> سكربتات `.cmd` و`.iss` و`.ps1` خاصة بـ Windows ولا يمكن تشغيلها على Linux؛ الحزم تُنشأ على أي نظام عبر `npm run package`.
+Copy [.env.example](.env.example) to `.env` and set the values before distribution.
 
 ---
 
-## 🧪 التحقق
+## 📦 Windows distribution and installation
+
+1. **ZIP package:** `npm run package` → `release/Amin-Lab-Genie-v1.5.3.zip` (+ `.sha256` file).
+2. **Unzip**, then `npm install && npm start` (or `installer\check-environment.cmd` to verify the machine).
+3. **Build the Windows installer:** `installer\build-setup.cmd` (needs
+   [Inno Setup 6](https://jrsoftware.org/isdl.php) and Node.js 22+) →
+   `installer\output\Amin-Lab-Genie-Setup-1.5.3.exe`.
+4. Windows alternative: `.\create-complete-package.ps1 -IncludeTests`.
+
+**Version and signing:** `build-setup.cmd` reads the version from `package.json`
+and passes it to ISCC as `/DMyAppVersion=…` (it is not duplicated in the `.iss`,
+and compiling either script without `/D` fails with an explicit message). To sign
+the installers, put the certificate at `keys\code-signing.pfx` and set
+`AMIN_SIGN_PASSWORD` (or `AMIN_SIGN_PASSWORD_FILE` pointing at a file whose first
+line is the password); the path can be changed with `AMIN_SIGN_PFX` and the tool
+with `AMIN_SIGNTOOL`. The script signs only the current version's two installers,
+then verifies them with `signtool verify /pa`. Without a certificate the signing
+step is skipped with a message, while `AMIN_REQUIRE_SIGN=1` fails the build
+instead of skipping (and a wrong `AMIN_SIGN_PFX` path always fails).
+
+**CI:** `.github/workflows/windows-build.yml` type-checks, tests, builds both
+installers, runs `verify-install.cmd` and uploads them on every push to `main`
+and every pull request; on a `v*` tag it creates the release as a draft, attaches
+both `.exe` files, then publishes it. If the secrets `WINDOWS_CERT_PFX_BASE64`
+and `AMIN_SIGN_PASSWORD` exist, the build decodes the certificate and requires
+signing. `.github/workflows/nightly.yml` re-stages the bundled Node.js runtime
+every night to catch a broken download early.
+
+**winget:** manifests live in [packaging/winget](packaging/winget). Install from a
+checkout with
+`winget install --manifest packaging\winget\AminLab.AminLabGenie.singleton.yaml`
+(validated locally with `winget validate`), or wait for the versioned manifests
+under `packaging/winget/manifests/a/...` to be accepted into
+`microsoft/winget-pkgs`. The submission steps are in
+[packaging/winget/README.md](packaging/winget/README.md).
+
+**Update notification:** after sign-in the UI compares its version with the
+latest published GitHub release **once per browser session** (stored in
+`sessionStorage`) and shows a dismissible banner when a newer version exists. It
+is silent when offline or when GitHub is unreachable, and sends no telemetry.
+
+> `.cmd`, `.iss` and `.ps1` scripts are Windows-only. On Linux/macOS build the
+> ZIP package with `npm run package` instead.
+
+---
+
+## 🧪 Verification
 
 ```bash
-npm run typecheck   # ✅ 0 أخطاء
-npm test            # ✅ 50/50
-npm run build       # ✅ server/dist
+npm run typecheck   # 0 errors
+npm test            # unit + integration
+npm run build       # server/dist
 ```
 
-تغطي الاختبارات: تجزئة كلمات المرور والرموز، التحقق من صحة الطلبات، المصادقة، الجرد، الإعارة الكاملة والجزئية (بما فيها رفض الكميات الزائدة)، مزامنة المخزون، QC، تعارض استعمال الزمن، والتقارير وCSV.
+The tests cover password and token hashing, request validation, authentication,
+inventory, full and partial borrowing (including rejection of over-quantity
+returns), stock synchronisation, QC, timetable clashes, and reports/CSV.
 
 ---
 
-## 📚 الوثائق
+## 📚 Documentation
 
-- [docs/API.md](docs/API.md) — واجهات REST كاملة
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — النشر والتثبيت والتحديث
-- [docs/SECURITY.md](docs/SECURITY.md) — الأمن والصلاحيات والنسخ الاحتياطي
-- [docs/CHANGELOG.md](docs/CHANGELOG.md) — سجل الإصدارات
-- [LICENSE.txt](LICENSE.txt) — اتفاقية الترخيص
+- [docs/API.md](docs/API.md) — full REST API
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — deployment, installation, updates
+- [docs/SECURITY.md](docs/SECURITY.md) — security, permissions, backups
+- [docs/CHANGELOG.md](docs/CHANGELOG.md) — release history
+- [LICENSE.txt](LICENSE.txt) — licence agreement
 
 ---
 
-## ⚠️ ملاحظات صريحة
+## ⚠️ Known limits
 
-- النظام مصمّم لشبكة محلية/حاسوب واحد؛ لا يوجد نظام أدوار متعدد المدارس ولا مزامنة سحابية.
-- HTTPS غير مضمّن: ضع الخادم خلف وكيل عكسي (Nginx/IIS) عند النشر على الشبكة.
-- الأيقونات موليدة برمجياً (دورق مخبري بسيط)؛ يمكن استبدالها من `client/src/assets/icons/`.
+- The system targets a single PC or a local network; there is no multi-school
+  tenancy and no cloud sync.
+- HTTPS is not included: put the server behind a reverse proxy (Nginx/IIS) when
+  serving it over a network.
+- The icons are generated programmatically (a simple lab flask); you can replace
+  them under `client/src/assets/icons/`.

@@ -56,7 +56,9 @@ Source: "..\package-lock.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README-FIRST.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\SETUP-GUIDE-AR-FR-EN.pdf"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "verify-install.cmd"; DestDir: "{app}\installer"; Flags: ignoreversion
-Source: "..\README.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+; دليل الاستخدام داخل التطبيق يبقى عربياً؛ النسخة الإنجليزية تُشحن بجانبه
+Source: "..\README.ar.md"; DestDir: "{app}\docs"; DestName: "README.md"; Flags: ignoreversion
+Source: "..\README.md"; DestDir: "{app}\docs"; DestName: "README.en.md"; Flags: ignoreversion
 Source: "..\docs\*"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "launch.cmd"; DestDir: "{app}"; DestName: "{#MyAppExeName}"; Flags: ignoreversion
 Source: "app.ico"; DestDir: "{app}"; Flags: ignoreversion

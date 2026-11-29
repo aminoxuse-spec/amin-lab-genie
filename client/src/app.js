@@ -859,10 +859,44 @@
       contentObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
     },
 
-    /** فحص وجود إصدار أحدث على GitHub (بدون telemetry — طلب عام للـ API فقط). */
+    /** عرض بانر الإصدار الجديد (يُستدعى أيضاً من نتيجة الجلسة المخزّنة). */
+    showUpdateBanner: function (latest, url) {
+      if (document.getElementById('updateBanner')) return;
+      var banner = document.createElement('div');
+      banner.id = 'updateBanner';
+      banner.className = 'update-banner';
+      banner.innerHTML =
+        '<span>يتوفر إصدار جديد: <strong>' + App.escape(latest) + '</strong></span>' +
+        ' <a href="' + App.escape(url) + '" target="_blank" rel="noopener">تحميل</a>' +
+        ' <button type="button" class="update-banner-close" aria-label="إغلاق">×</button>';
+      document.body.appendChild(banner);
+      banner.querySelector('.update-banner-close').addEventListener('click', function () { banner.remove(); });
+    },
+
+    /**
+     * فحص وجود إصدار أحدث على GitHub — مرة واحدة في الجلسة.
+     * النتيجة تُحفظ في sessionStorage، فتنقّل الصفحات لا يعيد الطلب، والفشل
+     * (بلا إنترنت أو GitHub محجوب) لا يُكرَّر أيضاً. بدون telemetry.
+     */
     checkForUpdate: function () {
       if (!App.token) return;
+      var KEY = 'aminLabUpdateCheck';
+      var cached = null;
+      try { cached = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { cached = null; }
+      if (cached) {
+        if (cached.latest && cached.latest !== cached.installed) App.showUpdateBanner(cached.latest, cached.url);
+        return;
+      }
       var installed = '';
+      function remember(latest, url) {
+        try {
+          sessionStorage.setItem(KEY, JSON.stringify({
+            installed: installed,
+            latest: latest || '',
+            url: url || ''
+          }));
+        } catch (e) { /* التخزين قد يكون معطّلاً — نكتفي بفحص واحد لكل تحميل صفحة */ }
+      }
       fetch('/api/health')
         .then(function (response) { return response.json(); })
         .then(function (data) {
@@ -873,8 +907,10 @@
         })
         .then(function (response) { return response && response.ok ? response.json() : null; })
         .then(function (release) {
-          if (!release || !release.tag_name || !installed) return;
-          var latest = String(release.tag_name).replace(/^v/, '').split('-')[0];
+          var latest = release && release.tag_name ? String(release.tag_name).replace(/^v/, '').split('-')[0] : '';
+          var url = (release && release.html_url) || 'https://github.com/aminoxuse-spec/amin-lab-genie/releases/latest';
+          remember(latest, url);
+          if (!latest || !installed) return;
           function compareVersions(a, b) {
             var pa = String(a).split('.').map(function (x) { return parseInt(x, 10) || 0; });
             var pb = String(b).split('.').map(function (x) { return parseInt(x, 10) || 0; });
@@ -886,20 +922,9 @@
             return 0;
           }
           if (compareVersions(latest, installed) <= 0) return;
-          var url = release.html_url || 'https://github.com/aminoxuse-spec/amin-lab-genie/releases/latest';
-          App.toast('يتوفر إصدار جديد: ' + latest, 'info');
-          if (document.getElementById('updateBanner')) return;
-          var banner = document.createElement('div');
-          banner.id = 'updateBanner';
-          banner.className = 'update-banner';
-          banner.innerHTML =
-            '<span>يتوفر إصدار جديد: <strong>' + App.escape(latest) + '</strong></span>' +
-            ' <a href="' + App.escape(url) + '" target="_blank" rel="noopener">تحميل</a>' +
-            ' <button type="button" class="update-banner-close" aria-label="إغلاق">×</button>';
-          document.body.appendChild(banner);
-          banner.querySelector('.update-banner-close').addEventListener('click', function () { banner.remove(); });
+          App.showUpdateBanner(latest, url);
         })
-        .catch(function () { /* صامت: لا اتصال أو GitHub محجوب */ });
+        .catch(function () { remember('', ''); /* صامت: لا اتصال أو GitHub محجوب */ });
     },
 
     /** بناء الهيكل الجانبي وحماية الصفحة. */
