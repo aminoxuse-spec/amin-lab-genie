@@ -132,3 +132,36 @@ npx cap add android
 - كل الطلبات تتطلب تسجيل الدخول بحساب الأستاذ نفسه المستخدم في تطبيق المكتب.
 - الموافقة/الرفض للمدير فقط؛ الأستاذ لا يستطيع الموافقة على طلبه (يُرفض بـ403).
 - لا تُحفظ كلمة المرور على الهاتف، ويُخزَّن الرمز فقط في `localStorage` لحين الخروج.
+
+## جدار الحماية (Windows Firewall)
+
+Tailscale يجلب حركة مرور الـpeer إلى واجهة Tailscale (نطاق `100.64.0.0/10`)،
+لكن **Windows Firewall قد يمنعها** إن لم توجد قاعدة. المثبّت لا ينشئ قاعدة،
+لذلك أضفها مرة واحدة (بصفة مدير) — مقيّدة بـ tailnet فقط:
+
+```powershell
+New-NetFirewallRule -DisplayName 'Amin-Lab Genie Tailscale' `
+  -Direction Inbound -Action Allow -Protocol TCP -LocalPort 3000 `
+  -RemoteAddress 100.64.0.0/10 -Profile Any -Enabled True
+```
+
+- للحذف: `Remove-NetFirewallRule -DisplayName 'Amin-Lab Genie Tailscale'`.
+- على الشبكة المحلية (Wi-Fi المخبر) يُستعمَل المنفذ 3000 أصلاً، والقاعدة أعلاه
+  لا تفتحه لأي عنوان غير tailnet.
+- إن ظهرت نافذة جدار الحماية عند أول تشغيل، اسمح لـ Node.js على الشبكات الخاصة
+  (تُستخدم للـWi-Fi، بينما قاعدة Tailscale تُستخدم للـpeers).
+
+## تشغيل الخادم في الخلفية (detached)
+
+لإبقاء الخادم يعمل بعد إغلاق نافذة الكونسول (وبلا نافذة) سجّل مهمة مجدولة:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start-server-detached.ps1 `
+  -AppDir 'C:\Program Files\Amin-Lab Genie' -Port 3000
+```
+
+- المهمة `Amin-Lab Genie Server` تبدأ عند تسجيل الدخول (S4U، بدون كلمة مرور)
+  وتعمل في نافذة مخفية. للتحقق: `schtasks /query /tn "Amin-Lab Genie Server"`.
+- الإيقاف: `schtasks /end /tn "Amin-Lab Genie Server"` (أو Task Scheduler).
+- ملاحظة: `PORT=0` في البيئة (كما في Freebuff Desktop) يكسر الربط؛ استخدم دائماً
+  `PORT=3000 HOST=0.0.0.0` صراحةً.
