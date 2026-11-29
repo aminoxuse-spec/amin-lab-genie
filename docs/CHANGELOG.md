@@ -3,6 +3,20 @@
 كل التغييرات المهمة تُوثَّق هنا. التنسيق مبني على [Keep a Changelog](https://keepachangelog.com/ar/1.1.0/)
 والنظام يتبع [Semantic Versioning](https://semver.org/lang/ar/).
 
+## [1.5.4] — 2026-11-29
+
+### أُضيف
+- **Tailscale / من أي شبكة:** `GET /api/settings/teacher-link` (مدير) يعيد العناوين
+  (LAN + tailnet 100.64.0.0/10) + QR في صفحة الإعدادات (`#teacherAppCard`).
+- **فحص التحديث عبر الخادم:** `GET /api/app/latest-release` (كاش) + العميل عبر `App.api`.
+- **الخادم detached:** `scripts/start-server-detached.ps1` يسجّل مهمة مخفية at logon.
+- **توثيق:** `docs/SIGNING.md` (Authenticode)، وقسم جدار الحماية в `docs/TEACHER-APP.md`.
+
+### تغيّر
+- رفع الإصدار إلى **1.5.4** في `package.json`، `package-lock.json`، `server/src/config.ts`،
+  `client/src/settings.html`، `android/app/build.gradle.kts`، `scripts/make-setup-guide.py`،
+  `README*`، `docs/*`، `packaging/winget/*` ( manifest 1.5.4 + singleton).
+
 ## [1.5.3] — 2026-11-26
 
 ### أُضيف

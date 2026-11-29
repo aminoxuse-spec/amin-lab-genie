@@ -92,7 +92,7 @@ jobs:
           name: amin-lab-genie-installers
           path: installers
 
-      # ملاحظات الإصدار تُؤخذ من CHANGELOG؛ الوسم قد يحمل لاحقة (v1.5.3-1)
+      # ملاحظات الإصدار تُؤخذ من CHANGELOG؛ الوسم قد يحمل لاحقة (v1.5.4-1)
       # فنقرأ قسم النسخة الأساسية، وإن لم نجد شيئاً نرجع لملاحظات GitHub التلقائية.
       - name: Extract release notes from CHANGELOG
         shell: pwsh

@@ -1,0 +1,34 @@
+PackageIdentifier: AminLab.AminLabGenie
+PackageVersion: 1.5.4
+PackageLocale: en-US
+Publisher: Amin-Lab
+PublisherUrl: https://github.com/aminoxuse-spec/amin-lab-genie
+PublisherSupportUrl: https://github.com/aminoxuse-spec/amin-lab-genie/issues
+Author: Amin-Lab
+PackageName: Amin-Lab Genie
+PackageUrl: https://github.com/aminoxuse-spec/amin-lab-genie
+License: Proprietary
+LicenseUrl: https://github.com/aminoxuse-spec/amin-lab-genie/blob/main/LICENSE.txt
+Copyright: Copyright (c) Amin-Lab
+ShortDescription: Inventory, borrowing, timetable, quality checks and reports for a school science lab.
+Description: >-
+  Amin-Lab Genie is a self-hosted Windows application for managing a school
+  science laboratory. It tracks equipment, glassware and chemicals, records
+  multi-item borrowing with printable receipts, keeps a weekly timetable with
+  room-clash detection, logs quality checks that adjust stock, and produces
+  daily, weekly and per-teacher reports with Excel/CSV export and PDF printing.
+  It runs offline on a single PC or a local network with Node.js 22.18+ and an
+  embedded SQLite database, and ships as an Inno Setup installer that bundles
+  its own Node.js runtime.
+Tags:
+  - science
+  - laboratory
+  - inventory
+  - education
+  - school
+  - borrowing
+  - reports
+  - arabic
+ReleaseNotesUrl: https://github.com/aminoxuse-spec/amin-lab-genie/blob/main/docs/CHANGELOG.md
+ManifestType: locale
+ManifestVersion: 1.6.0

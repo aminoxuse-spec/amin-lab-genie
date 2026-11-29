@@ -1,0 +1,17 @@
+PackageIdentifier: AminLab.AminLabGenie
+PackageVersion: 1.5.4
+InstallerType: inno
+Scope: machine
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+ReleaseDate: 2026-11-26
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/aminoxuse-spec/amin-lab-genie/releases/download/v1.5.4-1/Amin-Lab-Genie-Setup-1.5.4.exe
+    InstallerSha256: 751042B6E14CDAAD1C7BBF032DB080B966C8E9830C1B41A5BE50A68765F72569
+    ProductCode: '{7B1F3C2A-9D44-4B6E-9F27-1A6C0E7B5D31}_is1'
+ManifestType: installer
+ManifestVersion: 1.6.0
