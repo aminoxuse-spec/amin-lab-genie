@@ -33,6 +33,23 @@ jobs:
       - name: Install Inno Setup 6
         run: choco install innosetup --yes --no-progress
 
+      # شهادة التوقيع (اختياري): إذا وُجد Secret، نفك تشفيرها ونفرض التوقيع.
+      - name: Decode signing certificate (optional)
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          AMIN_SIGN_PASSWORD: ${{ secrets.AMIN_SIGN_PASSWORD }}
+        run: |
+          if ($env:WINDOWS_CERT_PFX_BASE64) {
+            New-Item -ItemType Directory -Force -Path keys | Out-Null
+            [IO.File]::WriteAllBytes('keys/code-signing.pfx', [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+            "AMIN_SIGN_PASSWORD=$env:AMIN_SIGN_PASSWORD" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+            "AMIN_REQUIRE_SIGN=1" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+            Write-Host 'Signing certificate decoded; signing is required.'
+          } else {
+            Write-Host 'No signing secret present; installers will be unsigned.'
+          }
+
       # يثبّت الاعتماديات من package-lock.json (prepare يفعّل .githooks تلقائياً)
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
@@ -66,11 +83,35 @@ jobs:
       contents: write
 
     steps:
+      - name: Checkout (for CHANGELOG)
+        uses: actions/checkout@v4
+
       - name: Download installers
         uses: actions/download-artifact@v4
         with:
           name: amin-lab-genie-installers
           path: installers
+
+      # ملاحظات الإصدار تُؤخذ من CHANGELOG؛ الوسم قد يحمل لاحقة (v1.5.3-1)
+      # فنقرأ قسم النسخة الأساسية، وإن لم نجد شيئاً نرجع لملاحظات GitHub التلقائية.
+      - name: Extract release notes from CHANGELOG
+        shell: pwsh
+        run: |
+          $ver = (($env:GITHUB_REF_NAME -replace '^v','') -split '-')[0]
+          $notes = @()
+          $in = $false
+          foreach ($line in Get-Content docs/CHANGELOG.md) {
+            if ($line -match "^## \[$([regex]::Escape($ver))\]") { $in = $true; continue }
+            if ($in -and $line -match '^## \[') { break }
+            if ($in) { $notes += $line }
+          }
+          $body = ($notes -join "`n").Trim()
+          if ($body) {
+            $body | Set-Content -Path release-notes.md -Encoding utf8
+            Write-Host "Extracted $($notes.Count) lines for $ver"
+          } else {
+            Write-Host "No CHANGELOG section for $ver; will use generated notes"
+          }
 
       - name: Publish to the tag release
         shell: pwsh
@@ -79,8 +120,13 @@ jobs:
         run: |
           gh release view "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY"
           if ($LASTEXITCODE -ne 0) {
-            gh release create "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY" `
-              --title "$env:GITHUB_REF_NAME" --generate-notes
+            if (Test-Path release-notes.md) {
+              gh release create "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY" `
+                --title "$env:GITHUB_REF_NAME" --notes-file release-notes.md
+            } else {
+              gh release create "$env:GITHUB_REF_NAME" --repo "$env:GITHUB_REPOSITORY" `
+                --title "$env:GITHUB_REF_NAME" --generate-notes
+            }
           }
           Get-ChildItem installers\*.exe | ForEach-Object {
             gh release upload "$env:GITHUB_REF_NAME" $_.FullName --repo "$env:GITHUB_REPOSITORY" --clobber
