@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   تسجيل مهمة Windows Task Scheduler لنسخة احتياطية يومية (02:00).
 .DESCRIPTION
@@ -16,7 +16,7 @@ param(
 )
 
 if (-not $NodePath) {
-  $node = (Get-Command node -ErrorAction SilentlyContinue)?.Source
+  $node = Get-Command node -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
   if (-not $node) { $node = 'C:\Program Files\nodejs\node.exe' }
 } else {
   $node = $NodePath
@@ -38,7 +38,7 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType S4U -RunLevel Limited
 
 try {
-  Register-ScheduledTask -TaskName 'Amin-Lab Genie Daily Backup' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
+  Register-ScheduledTask -TaskName 'Amin-Lab Genie Daily Backup' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force -ErrorAction Stop | Out-Null
   Write-Host "✔ تم تسجيل المهمة 'Amin-Lab Genie Daily Backup' (يومياً $Time)."
   Write-Host "  node: $node"
   Write-Host "  script: $script"

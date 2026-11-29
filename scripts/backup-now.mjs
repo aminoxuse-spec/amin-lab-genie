@@ -18,8 +18,14 @@
  */
 import { existsSync } from 'node:fs';
 
-// Node 22+ يدعم استيراد .ts مباشرة (type stripping).
-const { createBackup } = await import('../server/src/utils/backup.ts');
+// المثبَّت يشحن server/dist فقط (بدون server/src)، لذا نفضّل البناء المترجم
+// ونرجع إلى المصدر .ts في شجرة التطوير.
+let createBackup;
+try {
+  ({ createBackup } = await import('../server/dist/utils/backup.js'));
+} catch {
+  ({ createBackup } = await import('../server/src/utils/backup.ts'));
+}
 
 try {
   const info = createBackup();
