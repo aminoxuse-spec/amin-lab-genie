@@ -1,5 +1,7 @@
 # Amin-Lab -Pro🔬 🧪
 
+**English:** [README.md](README.md)
+
 نظام متكامل لإدارة مختبر العلوم في المدرسة: الجرد، الإعارة المتعددة الأصناف، استعمال الزمن، فحص الجودة (QC)، والتقارير اليومية والأسبوعية مع طباعة احترافية.
 
 > **الحالة:** v1.5.3 — يعمل محلياً على Node.js 22+ (تم اختباره على Node 26) بقاعدة بيانات SQLite مدمجة (`node:sqlite`) بدون أي تبعيات أصلية.
@@ -112,6 +114,7 @@ amin-lab-genie/
 │  ├─ manifest.json  sw.js  PWA
 │  └─ style.css  app.js     التصميم والمنطق المشترك
 ├─ installer/               Inno Setup + سكربتات Windows
+├─ packaging/winget/        ملفات تعريف winget وخطوات الإرسال
 ├─ docs/                    API، النشر، الأمن، سجل التغييرات
 ├─ tests/                   unit/ + integration/ (node:test)
 ├─ scripts/                 make-icons.mjs، create-package.mjs
@@ -129,7 +132,7 @@ amin-lab-genie/
 | `npm run build` | تحويل TypeScript إلى `server/dist` |
 | `npm run serve:dist` | تشغيل نسخة JavaScript المبنية |
 | `npm run typecheck` | فحص الأنواع دون توليد ملفات |
-| `npm test` | 50 اختباراً (وحدة + تكامل) — تُشغَّل تلقائياً قبل بناء المثبت |
+| `npm test` | 53 اختباراً (وحدة + تكامل) — تُشغَّل تلقائياً قبل بناء المثبت |
 | `npm run icons` | إعادة توليد أيقونات PWA |
 | `npm run package` | إنشاء ملف ZIP للتوزيع في `release/` |
 | `npm run backup` | نسخة احتياطية لقاعدة البيانات |
@@ -208,6 +211,10 @@ client/src/assets/icons/logo.png
 2. **فك الضغط** ثم `npm install && npm start` (أو `installer\check-environment.cmd` للتحقق).
 3. **بناء مثبت Windows:** `installer\build-setup.cmd` (يتطلب [Inno Setup 6](https://jrsoftware.org/isdl.php) وNode.js 22+) → `installer\output\Amin-Lab-Genie-Setup-1.5.3.exe`.
 4. بديل على Windows: `.\create-complete-package.ps1 -IncludeTests`.
+5. **winget:** ملفات التعريف في [packaging/winget](packaging/winget). التثبيت من نسخة مستودع:
+   `winget install --manifest packaging\winget\AminLab.AminLabGenie.singleton.yaml`
+   (مُتحقَّق منه محلياً بـ `winget validate`)، وخطوات الإرسال إلى `microsoft/winget-pkgs`
+   في [packaging/winget/README.md](packaging/winget/README.md).
 
 **رقم الإصدار والتوقيع:** `build-setup.cmd` يقرأ الإصدار من `package.json` ويمرّره إلى ISCC
 بـ `/DMyAppVersion=…` (لا تكرار له في `.iss`، وبناؤهما مباشرة بدون `/D` يفشل برسالة صريحة).
@@ -225,7 +232,7 @@ client/src/assets/icons/logo.png
 
 ```bash
 npm run typecheck   # ✅ 0 أخطاء
-npm test            # ✅ 50/50
+npm test            # ✅ 53/53
 npm run build       # ✅ server/dist
 ```
 
