@@ -210,35 +210,27 @@ export function stageProductionModules() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 3) سر التوقيع الإنتاجي (APP_SECRET)                                 */
+/* 3) لا سر ترخيص مضمّن في المثبت (APP_SECRET)                      */
 /* ------------------------------------------------------------------ */
 
 /**
- * المفاتيح المرتبطة برقم التثبيت تُشتق من APP_SECRET، والخادم يرفضها إن كان
- * السر هو الافتراضي. لذلك نولّد سراً إنتاجياً مرة واحدة ونشحنه في {app}\.env.
- *
- * ⚠️ احتفظ بهذا الملف: إن ضاع، لن يعمل أي مفتاح مرتبط صادر سابقاً. ولا تشاركه
- * علناً (هو مضمّن في المثبت في كل الأحوال، لكنه يبقي المفاتيح غير قابلة للتصنيع
- * من مجرد رؤية المفتاح).
+ * ⚠️ لا نُضمّن APP_SECRET في المثبت (كان يُعرّض نظام الترخيص للخطر: المشتري
+ *    كان يستطيع استخراجه واشتقاق مفاتيح الترخيص). التراخيص الموقّعة Ed25519
+ *    (مفتاح خاص لدى البائع فقط) هي الآلية المدعومة. سر الجلسات يُولَّد لكل
+ *    تثبيت في data/.session-secret (انظر server/src/config.ts).
  */
 export function stageProductionSecret() {
   const envPath = join(INSTALLER, '.env.production');
   if (existsSync(envPath)) {
-    log('- production APP_SECRET already exists (reused)');
-    return;
+    // تنظيف: إزالة أي ملف .env.production قديم يحتوي APP_SECRET.
+    try {
+      rmSync(envPath);
+      log('- removed legacy installer/.env.production (APP_SECRET no longer shipped)');
+    } catch {
+      /* ignore */
+    }
   }
-  const secret = randomBytes(32).toString('base64url');
-  writeFileSync(
-    envPath,
-    [
-      '# سر توقيع الجلسات واشتقاق مفاتيح الترخيص المرتبطة برقم التثبيت.',
-      '# يولَّد مرة واحدة بواسطة scripts/stage-runtime.mjs — لا تغيّره بعد إصدار مفاتيح.',
-      `APP_SECRET=${secret}`,
-      '',
-    ].join('\n'),
-  );
-  log('- generated production APP_SECRET into installer/.env.production');
-  log('  ⚠️ backup this file: bound license keys cannot be re-derived without it');
+  log('- no APP_SECRET shipped in installer (license keys are Ed25519-signed)');
 }
 
 /* ------------------------------------------------------------------ */

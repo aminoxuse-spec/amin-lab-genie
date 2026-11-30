@@ -15,8 +15,12 @@
   margin-bottom: 1.1rem;
   flex-wrap: wrap;
 }
+.report-brand-row { display: flex; align-items: center; gap: 0.9rem; }
+.report-brand-main { min-width: 0; }
+.report-logo { width: 64px; height: 64px; object-fit: contain; flex: 0 0 auto; }
 .report-head h1 { font-size: 1.35rem; margin: 0 0 0.2rem; }
 .report-head .report-brand { font-weight: 700; color: var(--brand); letter-spacing: 0.03em; }
+.report-head .report-brand-fr { font-size: 0.74rem; color: var(--muted); letter-spacing: 0.02em; }
 .report-meta { text-align: left; font-size: 0.8rem; color: var(--muted); line-height: 1.7; }
 
 .report-section { margin-bottom: 1.4rem; }
@@ -43,4 +47,8 @@
 
 @media print {
   .report-sheet { border: 0; box-shadow: none; padding: 0; }
+  .report-head { border-bottom-color: #000; }
+  .report-logo { width: 20mm; height: 20mm; }
+  .report-head .report-brand { color: #000; }
+  .report-brand-fr { color: #333; }
 }

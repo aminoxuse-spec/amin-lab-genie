@@ -73,7 +73,8 @@ function assemble(target) {
   copy(join(ROOT, 'client/src'), join(target, 'client/src'));
   copy(join(ROOT, 'package.json'), join(target, 'package.json'));
   copy(join(ROOT, 'package-lock.json'), join(target, 'package-lock.json'));
-  copy(join(ROOT, 'installer/.env.production'), join(target, '.env'));
+  // لا نُضمّن .env (APP_SECRET) في الحزم (كان يُعرّض نظام الترخيص للخطر).
+  // سر الجلسات يُولَّد لكل تثبيت in data/.session-secret (server/src/config.ts).
   copy(join(ROOT, 'installer/launch.cmd'), join(target, 'Amin-Lab -Pro.cmd'));
   copy(join(ROOT, 'installer/app.ico'), join(target, 'app.ico'));
   copy(join(ROOT, 'installer/verify-install.cmd'), join(target, 'installer/verify-install.cmd'));
@@ -94,15 +95,14 @@ function assemble(target) {
 /* مفتاح ترخيص نسخة العمل                                              */
 /* ------------------------------------------------------------------ */
 
-function readSecret(envPath) {
-  const text = readFileSync(envPath, 'utf8');
-  const match = text.match(/^\s*APP_SECRET\s*=\s*(.*)$/m);
-  return match ? match[1].trim() : '';
+function readSecret() {
+  const secret = (process.env.APP_SECRET ?? '').trim();
+  return secret;
 }
 
 function generateOfficeKey() {
-  const secret = readSecret(join(ROOT, 'installer/.env.production'));
-  if (!secret) fail('APP_SECRET غير مضبوط في installer/.env.production');
+  const secret = readSecret();
+  if (!secret) fail('APP_SECRET غير مضبوط في بيئة البائع (process.env.APP_SECRET) — مطلوب لتوليد مفتاح نسخة العمل (Ed25519 preferred).');
 
   const output = execFileSync(process.execPath, [join(ROOT, 'scripts/make-license.mjs')], {
     cwd: ROOT,
@@ -155,7 +155,7 @@ writeFileSync(
     '   ثم أرسل المفتاح للزبون ليدخله في نفس الصفحة.',
     '',
     'تنبيهات:',
-    '- لا ترسل قيمة APP_SECRET في محادثة ولا ترفعها إلى GitHub؛ كل حزمة تحتوي .env الخاص بها.',
+    '- لا تضمّن APP_SECRET في الحزم (لا يُشحن)؛ كل ترخيص يُولَّد Ed25519 من حاسوب البائع.',
     '- الترخيص مرتبط ببصمة الجهاز؛ نسخ مجلد التطبيق إلى حاسوب آخر لا ينقل الترخيص.',
     '- قاعدة بيانات كل زبون تُنشأ في مجلد data/ عند أول تشغيل.',
     '',

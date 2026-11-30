@@ -194,6 +194,9 @@
 
     return (
       '<header class="weekly-official-head">' +
+      '<div class="weekly-head-top">' +
+      ReportKit.logo({ alt: inst.name || 'شعار المؤسسة' }) +
+      '<div class="weekly-head-text">' +
       '<p class="weekly-directorate" id="weeklyDirectorate">' +
       (directorate ? App.escape(directorate) : '&nbsp;') + '</p>' +
       '<p class="weekly-school" id="weeklySchool">' +
@@ -202,6 +205,7 @@
       App.escape(schoolYear) + '</p>' +
       '<h1 class="weekly-title">التقرير الأسبوعي للمخبر</h1>' +
       '<p class="weekly-period">من ' + shortDate(data.start) + ' إلى ' + shortDate(periodEnd) + '</p>' +
+      '</div><span class="weekly-head-slot" aria-hidden="true"></span></div>' +
       '</header>' +
       officialTable(sessions) +
       '<div class="weekly-notes"><span>الملاحظات:</span><span class="weekly-dots"></span></div>' +

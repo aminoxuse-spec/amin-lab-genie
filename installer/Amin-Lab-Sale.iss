@@ -50,8 +50,8 @@ Source: "..\server\dist\*"; DestDir: "{app}\server\dist"; Flags: ignoreversion r
 Source: "..\server\package.json"; DestDir: "{app}\server"; Flags: ignoreversion
 Source: "..\client\src\*"; DestDir: "{app}\client\src"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\package.json"; DestDir: "{app}"; Flags: ignoreversion
-; APP_SECRET الإنتاجي — يفعّل مفاتيح الترخيص المرتبطة برقم التثبيت
-Source: ".env.production"; DestDir: "{app}"; DestName: ".env"; Flags: ignoreversion onlyifdoesntexist uninsneveruninstall
+; لا نُضمّن .env (APP_SECRET) — التراخيص Ed25519 (مفتاح خاص لدى البائع).
+
 Source: "..\package-lock.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README-FIRST.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\SETUP-GUIDE-AR-FR-EN.pdf"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
@@ -64,6 +64,8 @@ Source: "launch.cmd"; DestDir: "{app}"; DestName: "{#MyAppExeName}"; Flags: igno
 Source: "app.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\scripts\backup-now.mjs"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\scripts\register-backup-task.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+; قواعد جدار الحماية (LAN + Tailscale) تُنشأ تلقائياً عند التثبيت وتُحذف عند الإزالة
+Source: "allow-firewall.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 
 [InstallDelete]
 Type: files; Name: "{app}\server\*.js"
@@ -86,9 +88,13 @@ Filename: "{app}\{#MyAppExeName}"; Description: "تشغيل {#MyAppName}"; Flags
 Filename: "http://localhost:3000"; Description: "فتح الواجهة في المتصفح"; Flags: postinstall shellexec unchecked skipifsilent
 ; تسجيل نسخة احتياطية يومية (02:00) في Task Scheduler
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-ExecutionPolicy Bypass -NoProfile -File ""{app}\scripts\register-backup-task.ps1"" -ProjectDir ""{app}"" -NodePath ""{app}\runtime\node.exe"""; Flags: runhidden; StatusMsg: "تسجيل نسخة احتياطية يومية..."
+; جدار الحماية: فتح المنفذ 3000 للشبكة المحلية وTailscale فقط (بدل الإضافة اليدوية)
+; best-effort: السكربت يعيد 0 دائماً فلا يُفشل التثبيت إن كانت الخدمة معطّلة أو مقيّدة بسياسة
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-ExecutionPolicy Bypass -NoProfile -File ""{app}\scripts\allow-firewall.ps1"" -Port 3000 -Prefix ""Amin-Lab Genie Sale"""; Flags: runhidden; StatusMsg: "فتح المنفذ 3000 للشبكة المحلية وTailscale في جدار الحماية..."
 
 [UninstallRun]
 Filename: "{sys}\schtasks.exe"; Parameters: "/delete /tn ""Amin-Lab Genie Daily Backup"" /f"; Flags: runhidden; RunOnceId: "DeleteBackupTask"
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-ExecutionPolicy Bypass -NoProfile -File ""{app}\scripts\allow-firewall.ps1"" -Port 3000 -Prefix ""Amin-Lab Genie Sale"" -Remove"; Flags: runhidden; RunOnceId: "RemoveFirewallRules"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\server"

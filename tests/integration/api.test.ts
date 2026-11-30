@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -414,12 +414,19 @@ test('الإعدادات وإدارة المستخدمين وتغيير كلمة
   });
   assert.equal(wrong.status, 400);
 
+  // تغيير كلمة المرور يجب أن يحذف كلمة المرور الأولية من ملف أول تشغيل.
+  const firstRunFile = join(dataDir, 'first-run-credentials.txt');
+  writeFileSync(firstRunFile, '# بيانات الدخول الأولى\nadmin\tkeep-admin\nt_edit\tsecret123\n');
+
   const changed = await call('/api/auth/password', {
     method: 'PUT',
     auth: userToken,
     body: { current_password: 'secret123', new_password: 'newsecret123' },
   });
   assert.equal(changed.status, 200);
+  const remaining = readFileSync(firstRunFile, 'utf8');
+  assert.ok(!remaining.includes('t_edit\t'), 'يجب حذف كلمة المرور الأولية للحساب المغيّر');
+  assert.ok(remaining.includes('admin\tkeep-admin'), 'تبقى كلمات الحسابات الأخرى');
 
   const relogin = await call('/api/auth/login', {
     method: 'POST',

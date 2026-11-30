@@ -52,9 +52,15 @@ node -v
 # 2) Install dependencies (the only one is express)
 npm install
 
-# 3) Run
+# 3) Build (required: npm start runs server/dist)
+npm run build
+
+# 4) Run
 npm start
 # → http://localhost:3000
+
+# Development (no build needed):
+# npm run dev
 ```
 
 **First accounts** (created on the first run against an empty database):

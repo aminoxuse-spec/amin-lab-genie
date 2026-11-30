@@ -24,7 +24,9 @@
     "package": "node scripts/create-package.mjs",
     "deliveries": "node scripts/make-deliveries.mjs",
     "deb": "node linux/build-deb.mjs",
-    "set-password": "node scripts/set-password.mjs"
+    "set-password": "node scripts/set-password.mjs",
+    "apk:publish": "node scripts/publish-apk.mjs --build",
+    "apk:publish:only": "node scripts/publish-apk.mjs"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",

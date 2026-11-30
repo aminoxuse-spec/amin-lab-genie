@@ -7,13 +7,33 @@
   }
 
   var ReportKit = {
-    header: function (options) {
+    /**
+     * شعار المؤسسة كما يُحفظ في الإعدادات.
+     * يُخفى عند الطباعة فقط إذا أُلغِي خيار «إظهار الشعار في الطباعة».
+     */
+    logo: function (options) {
+      options = options || {};
+      var inst = App.institution || {};
+      var logo = options.logo !== undefined ? options.logo : inst.logo;
+      if (!logo) return '';
+      var showInPrint = options.showInPrint !== undefined ? options.showInPrint : inst.logo_in_print !== false;
       return (
-        '<header class="report-head"><div>' +
-        '<div class="report-brand">Amin-Lab -Pro🔬</div>' +
+        '<img class="report-logo' + (showInPrint ? '' : ' hide-on-print') + '" src="' + escape(logo) +
+        '" alt="' + escape(options.alt || inst.name || 'شعار المؤسسة') + '" />'
+      );
+    },
+
+    header: function (options) {
+      var inst = App.institution || {};
+      return (
+        '<header class="report-head"><div class="report-brand-row">' +
+        ReportKit.logo({ alt: inst.name || 'شعار المؤسسة' }) +
+        '<div class="report-brand-main">' +
+        '<div class="report-brand">' + escape(inst.name || 'Amin-Lab -Pro🔬') + '</div>' +
+        (inst.name_fr ? '<div class="report-brand-fr">' + escape(inst.name_fr) + '</div>' : '') +
         '<h1>' + escape(options.title) + '</h1>' +
         '<div class="muted">' + escape(options.subtitle || 'نظام إدارة مختبر العلوم') + '</div>' +
-        '</div><div class="report-meta">' +
+        '</div></div><div class="report-meta">' +
         '<div>الفترة: <strong>' + escape(options.period) + '</strong></div>' +
         '<div>أُنشئ في: ' + escape(new Date().toLocaleString('ar-MA')) + '</div>' +
         '<div>المستخدم: ' + escape((App.user || {}).full_name || '—') + '</div>' +

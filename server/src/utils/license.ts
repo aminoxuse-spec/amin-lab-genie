@@ -2,7 +2,7 @@ import { createHmac, randomBytes, createPublicKey, createPrivateKey, sign, verif
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_SECRET, LICENSE_ALLOW_UNSIGNED, SECRET, TRIAL_DAYS } from '../config.ts';
+import { DEFAULT_SECRET, LICENSE_ALLOW_UNSIGNED, LICENSE_SECRET, SECRET, TRIAL_DAYS } from '../config.ts';
 import { allSettings, ensureInstallId, setSettings } from '../models/Setting.ts';
 import { deviceId } from './device.ts';
 import { vaultAllowsAutoBind, vaultRecordBinding, vaultTrialStart, vaultRecordTrialStart } from './deviceVault.ts';
@@ -115,7 +115,7 @@ function keyFromDigest(digest: Buffer): string {
 
 /** مفتاح عام لا يرتبط بجهاز (التوافق مع الإصدارات السابقة). */
 export function licenseKey(): string {
-  return keyFromDigest(createHmac('sha256', SECRET).update('amin-lab-license-v1').digest());
+  return keyFromDigest(createHmac('sha256', LICENSE_SECRET).update('amin-lab-license-v1').digest());
 }
 
 /**
@@ -125,12 +125,15 @@ export function licenseKey(): string {
 export function installKeyFor(installId: string): string {
   const id = String(installId || '').trim().toUpperCase();
   return keyFromDigest(
-    createHmac('sha256', SECRET).update(`amin-lab-license-v2:${id}`).digest(),
+    createHmac('sha256', LICENSE_SECRET).update(`amin-lab-license-v2:${id}`).digest(),
   );
 }
 
 function derivedKeyAllowed(): boolean {
-  return SECRET !== DEFAULT_SECRET;
+  // المفاتيح المشتقة (HMAC) مفعّلة فقط عندما يضبط البائع APP_SECRET
+  // (vendor-only). في النسخ المُباعة (shipped) APP_SECRET غير مضبوط،
+  // لذا المفاتيح المشتقة مُعطَّلة there — التراخيص الموقّعة Ed25519 فقط.
+  return LICENSE_SECRET !== DEFAULT_SECRET;
 }
 
 function normalize(key: string): string {
