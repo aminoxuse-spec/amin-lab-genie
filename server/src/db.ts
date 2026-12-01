@@ -260,6 +260,42 @@ ensureIndex('CREATE INDEX IF NOT EXISTS idx_schedules_slot ON schedules(day_of_w
 ensureIndex('CREATE INDEX IF NOT EXISTS idx_borrowing_items_inventory ON borrowing_items(inventory_id)');
 ensureIndex('CREATE INDEX IF NOT EXISTS idx_material_requests_status ON material_requests(status)');
 
+// منع تكرار حصص استعمال الزمن: تنظيف أي تكرار قائم ثم قيد UNIQUE على التطابقة التامة.
+try {
+  const duplicate = db
+    .prepare(
+      `SELECT COUNT(*) AS total FROM (
+         SELECT 1 FROM schedules
+         GROUP BY teacher_id, day_of_week, start_time, end_time, class_name, subject,
+                  COALESCE(room_id, -1), status
+         HAVING COUNT(*) > 1
+       )`,
+    )
+    .get() as { total: number };
+  if (duplicate.total > 0) {
+    const removed = db
+      .prepare(
+        `DELETE FROM schedules
+         WHERE id NOT IN (
+           SELECT MIN(id) FROM schedules
+           GROUP BY teacher_id, day_of_week, start_time, end_time, class_name, subject,
+                    COALESCE(room_id, -1), status
+         )`,
+      )
+      .run();
+    logger.warn('حُذفت حصص استعمال زمن مكررة', { removed: Number(removed.changes) });
+  }
+  db.exec(
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_schedules_unique ON schedules(
+       teacher_id, day_of_week, start_time, end_time, class_name, subject, COALESCE(room_id, -1), status
+     )`,
+  );
+} catch (error) {
+  logger.warn('تعذّر إنشاء قيد منع تكرار الحصص', {
+    message: error instanceof Error ? error.message : String(error),
+  });
+}
+
 logger.debug('قاعدة البيانات جاهزة', { path: DB_PATH });
 
 export type SqlParam = string | number | null;

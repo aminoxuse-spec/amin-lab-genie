@@ -1,6 +1,6 @@
 {
   "name": "@amin-lab/genie-server",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "private": true,
   "description": "Amin-Lab -Pro🔬 — واجهة الخلفية (Node.js + TypeScript + SQLite)",
   "type": "module",

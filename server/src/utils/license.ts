@@ -293,7 +293,8 @@ export function listLicenses(): LicenseRecord[] {
   return readRegistry();
 }
 
-export function generateLicense(
+/** إنشاء ترخيص موقّع دون كتابته في سجل هذا التثبيت (للتسليم). */
+export function createSignedLicense(
   type: LicenseRecord['type'],
   durationDays: number,
   installId?: string,
@@ -315,6 +316,15 @@ export function generateLicense(
   const payload = JSON.stringify({ key: normalize(key), type, installId: boundTo || null, days, createdAt });
   const sig = signLicensePayload(payload);
   if (sig) record.sig = sig;
+  return record;
+}
+
+export function generateLicense(
+  type: LicenseRecord['type'],
+  durationDays: number,
+  installId?: string,
+): LicenseRecord {
+  const record = createSignedLicense(type, durationDays, installId);
   const records = readRegistry();
   records.unshift(record);
   writeRegistry(records);

@@ -23,6 +23,7 @@ import {
 } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { writeZipArchive, zipDirectory } from './lib/zip.mjs';
+import { auditDeliveries } from './check-deliveries.mjs';
 
 const ROOT = process.cwd();
 const PKG = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
@@ -97,23 +98,18 @@ function assemble(target) {
 /* مفتاح ترخيص نسخة العمل                                              */
 /* ------------------------------------------------------------------ */
 
-function readSecret() {
-  const secret = (process.env.APP_SECRET ?? '').trim();
-  return secret;
-}
-
-function generateOfficeKey() {
-  const secret = readSecret();
-  if (!secret) fail('APP_SECRET غير مضبوط في بيئة البائع (process.env.APP_SECRET) — مطلوب لتوليد مفتاح نسخة العمل (Ed25519 preferred).');
-
-  const output = execFileSync(process.execPath, [join(ROOT, 'scripts/make-license.mjs')], {
+function generateOfficeLicense() {
+  const output = execFileSync(process.execPath, [join(ROOT, 'scripts/make-license.mjs'), '--json'], {
     cwd: ROOT,
-    env: { ...process.env, APP_SECRET: secret },
     encoding: 'utf8',
   });
-  const match = output.match(/[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}/);
-  if (!match) fail('تعذّر توليد مفتاح الترخيص');
-  return match[0];
+  try {
+    const record = JSON.parse(output.trim());
+    if (!record || !record.sig) throw new Error('unsigned');
+    return record;
+  } catch {
+    fail('تعذّر توليد ترخيص موقّع — تحقق من وجود keys/license-private.key');
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -152,12 +148,13 @@ writeFileSync(
     '2) شغّل «Amin-Lab -Pro.cmd» ثم افتح http://localhost:3000',
     '3) أول دخول: كلمة مرور admin في data/first-run-credentials.txt',
     '4) يرسل لك الزبون «رقم التثبيت» من الإعدادات ← الترخيص.',
-    '5) ولّد مفتاحاً مرتبطاً بهذا الرقم على حاسوبك:',
-    '   npm run license -- --install-id XXXX-XXXX-XXXX-XXXX',
-    '   ثم أرسل المفتاح للزبون ليدخله في نفس الصفحة.',
+    '5) ولّد ملف ترخيص موقّعاً مرتبطاً بهذا الرقم على حاسوبك:',
+    '   npm run license -- --install-id XXXX-XXXX-XXXX-XXXX --json > license.json',
+    '   ثم أرسل license.json للزبون:',
+    '   الإعدادات ← الترخيص ← استيراد ترخيص (ملف).',
     '',
     'تنبيهات:',
-    '- لا تضمّن APP_SECRET في الحزم (لا يُشحن)؛ كل ترخيص يُولَّد Ed25519 من حاسوب البائع.',
+    '- كل ترخيص يُوقَّع Ed25519 من حاسوب البائع؛ لا يُشحن APP_SECRET في الحزم.',
     '- الترخيص مرتبط ببصمة الجهاز؛ نسخ مجلد التطبيق إلى حاسوب آخر لا ينقل الترخيص.',
     '- قاعدة بيانات كل زبون تُنشأ في مجلد data/ عند أول تشغيل.',
     '',
@@ -169,22 +166,21 @@ writeZip(saleDir, join(DELIVERIES, 'sale', `${SALE_NAME}.zip`));
 const officeDir = join(DELIVERIES, 'office', OFFICE_NAME);
 log('• نسخة العمل');
 assemble(officeDir);
-const officeKey = generateOfficeKey();
+const officeLicense = generateOfficeLicense();
+writeFileSync(join(officeDir, 'LICENSE.json'), `${JSON.stringify(officeLicense, null, 2)}\n`);
 writeFileSync(
-  join(officeDir, 'LICENSE-KEY-AR.txt'),
+  join(officeDir, 'LICENSE-AR.txt'),
   [
-    'Amin-Lab -Pro🔬 — مفتاح ترخيص نسخة العمل',
-    '==========================================',
-    '',
-    `المفتاح: ${officeKey}`,
+    'Amin-Lab -Pro🔬 — ترخيص نسخة العمل',
+    '==================================',
     '',
     'طريقة التفعيل:',
     '1) شغّل «Amin-Lab -Pro.cmd» على حاسوب المكتب.',
     '2) ادخل بحساب المدير ← الإعدادات ← الترخيص.',
-    '3) الصق المفتاح واضغط «تفعيل».',
+    '3) اضغط «استيراد ترخيص (ملف)» واختر LICENSE.json ثم «تفعيل».',
     '',
-    'هذا المفتاح خاص بك — لا توزّعه مع نسخة البيع ولا ترفعه إلى GitHub.',
-    'بعد التفعيل يُربط المفتاح ببصمة حاسوب المكتب، ويعمل دائماً على ذلك الجهاز.',
+    'هذا الترخيص خاص بك — لا توزّعه مع نسخة البيع ولا ترفعه إلى GitHub.',
+    'بعد التفعيل يُربط ببصمة حاسوب المكتب، ويعمل دائماً على ذلك الجهاز.',
     '',
   ].join('\r\n'),
 );
@@ -204,7 +200,7 @@ writeFileSync(
     'مهم:',
     '- لا تشغّل هذه النسخة على نفس الحاسوب الذي يعمل عليه التطبيق المثبّت',
     '  في الوقت نفسه: كلاهما يستخدم المنفذ 3000 وقاعدتي بيانات منفصلتين.',
-    '- مفتاح الترخيص في LICENSE-KEY-AR.txt (فعّله من الإعدادات ← الترخيص).',
+    '- الترخيص في LICENSE.json: الإعدادات ← الترخيص ← استيراد ترخيص (ملف).',
     '- لهاتف الأساتذة: شغّل الخادم واترك المنفذ 3000 مفتوحاً على الشبكة المحلية،',
     '  ثم افتح على الهاتف: http://<IP-حاسوب-المكتب>:3000/mobile/index.html',
     '',
@@ -264,7 +260,7 @@ writeFileSync(
     '| المجلد | لمن | الترخيص |',
     '|---|---|---|',
     '| `sale/` | الزبائن | تجريبي 30 يوماً ثم مفتاح مرتبط برقم التثبيت |',
-    '| `office/` | حاسوب المكتب | مفتاح دائم جاهز في `LICENSE-KEY-AR.txt` |',
+    '| `office/` | حاسوب المكتب | ترخيص دائم موقّع في `LICENSE.json` |',
     '| `mobile/` | هواتف الأساتذة | APK موقّع + تعليمات الربط |',
     '',
     `تاريخ التوليد: ${STAMP} — الإصدار ${VERSION}`,
@@ -274,6 +270,13 @@ writeFileSync(
     '',
   ].join('\n'),
 );
+
+const issues = auditDeliveries(DELIVERIES);
+if (issues.length > 0) {
+  for (const issue of issues) console.error(`✗ ${issue.file}: ${issue.reason}`);
+  fail('حزم التسليم تحتوي أسراراً أو مفاتيح خاصة — أُلغي التسليم');
+}
+log('✓ فحص الأسرار: سليم');
 
 log('');
 log('✅ تم تجهيز مجلد deliveries/');

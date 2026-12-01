@@ -575,7 +575,7 @@
      */
     applyLogo: function () {
       App.loadInstitution().then(function (inst) {
-        var logo = inst && inst.logo;
+        var logo = inst && (inst.logo_url || inst.logo);
         if (logo) {
           document.querySelectorAll('[data-brand]').forEach(function (element) {
             element.classList.add('has-logo');

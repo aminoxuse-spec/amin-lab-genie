@@ -540,7 +540,11 @@ test('معلومات المؤسسة: عامة للقراءة وتُحفظ من �
   assert.equal(after.data.institution.name, 'ثانوية ابن سينا التأهيلية');
   assert.equal(after.data.institution.name_fr, 'Lycée Ibn Sina');
   assert.equal(after.data.institution.signature.director_fr, 'Ahmed Idrissi');
-  assert.ok(String(after.data.institution.logo).startsWith('data:image/png'));
+  assert.ok(String(after.data.institution.logo).startsWith('/api/institution/logo'));
+  const logoResponse = await fetch(base + String(after.data.institution.logo));
+  assert.equal(logoResponse.status, 200);
+  assert.equal(logoResponse.headers.get('content-type'), 'image/png');
+  assert.ok((await logoResponse.arrayBuffer()).byteLength > 0);
 
   const badLogo = await call('/api/settings/institution', {
     method: 'PUT',
@@ -550,6 +554,23 @@ test('معلومات المؤسسة: عامة للقراءة وتُحفظ من �
 
   const settings = await call('/api/settings');
   assert.equal(settings.data.institution.name, 'ثانوية ابن سينا التأهيلية');
+});
+
+test('ملخصات لوحة التحكم خفيفة وتُرجع الأعداد الصحيحة', async () => {
+  const counts = await call('/api/inventory/counts');
+  assert.equal(counts.status, 200);
+  assert.equal(typeof counts.data.counts.apparatus, 'number');
+  assert.equal(typeof counts.data.counts.glassware, 'number');
+  assert.equal(typeof counts.data.counts.chemical, 'number');
+
+  const settings = await call('/api/settings/summary');
+  assert.equal(settings.status, 200);
+  assert.equal(typeof settings.data.counts.teachers, 'number');
+  assert.ok(settings.data.counts.users >= 2);
+
+  const schedule = await call('/api/schedule/summary');
+  assert.equal(schedule.status, 200);
+  assert.equal(typeof schedule.data.total, 'number');
 });
 
 test('البحث السريع عن وسيلة (ماسح QR) وحالة الترخيص', async () => {

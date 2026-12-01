@@ -1,6 +1,6 @@
 {
   "name": "amin-lab-genie",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "private": true,
   "description": "Amin-Lab -Pro🔬 — نظام إدارة مختبر العلوم (جرد، إعارة، جدول زمني، QC، تقارير)",
   "type": "module",
@@ -23,6 +23,7 @@
     "license": "node scripts/make-license.mjs",
     "package": "node scripts/create-package.mjs",
     "deliveries": "node scripts/make-deliveries.mjs",
+    "check:deliveries": "node scripts/check-deliveries.mjs",
     "deb": "node linux/build-deb.mjs",
     "set-password": "node scripts/set-password.mjs",
     "apk:publish": "node scripts/publish-apk.mjs --build",
