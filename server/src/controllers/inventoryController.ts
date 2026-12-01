@@ -7,6 +7,7 @@ import {
   findByOwnerNo,
   getAliases,
   getInventory,
+  inventoryCategoryCounts,
   inventorySummary,
   listInventory,
   lowStockItems,
@@ -40,6 +41,12 @@ export function list(req: Request, res: Response): void {
 
 export function summary(_req: Request, res: Response): void {
   res.json({ summary: inventorySummary(), lowStock: lowStockItems(), expiring: expiringItems() });
+}
+
+/** أعداد الأصناف لكل فئة فقط — أخف من تحميل قوائم الجرد كاملة. */
+export function counts(_req: Request, res: Response): void {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ counts: inventoryCategoryCounts() });
 }
 
 /**

@@ -36,6 +36,12 @@ export function listSchedule(filters: { day_of_week?: number; room_id?: number }
   );
 }
 
+/** إجمالي الحصص — للوحة التحكم دون تحميل جدول استعمال الزمن كاملاً. */
+export function countSchedule(): number {
+  const row = oneRow<{ total: number }>('SELECT COUNT(*) AS total FROM schedules');
+  return row?.total ?? 0;
+}
+
 export function createSchedule(data: {
   teacher_id: number;
   room_id: number | null;

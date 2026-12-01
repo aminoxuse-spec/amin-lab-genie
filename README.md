@@ -6,7 +6,7 @@ with print-ready documents.
 
 **العربية:** [README.ar.md](README.ar.md)
 
-> **Status:** v1.5.4 — runs locally on Node.js 22+ (tested on Node 26) with an
+> **Status:** v1.5.5 — runs locally on Node.js 22+ (tested on Node 26) with an
 > embedded SQLite database (`node:sqlite`) and no native dependencies.
 
 ---
@@ -52,9 +52,15 @@ node -v
 # 2) Install dependencies (the only one is express)
 npm install
 
-# 3) Run
+# 3) Build (required: npm start runs server/dist)
+npm run build
+
+# 4) Run
 npm start
 # → http://localhost:3000
+
+# Development (no build needed):
+# npm run dev
 ```
 
 **First accounts** (created on the first run against an empty database):
@@ -225,11 +231,11 @@ Copy [.env.example](.env.example) to `.env` and set the values before distributi
 
 ## 📦 Windows distribution and installation
 
-1. **ZIP package:** `npm run package` → `release/Amin-Lab-Genie-v1.5.4.zip` (+ `.sha256` file).
+1. **ZIP package:** `npm run package` → `release/Amin-Lab-Genie-v1.5.5.zip` (+ `.sha256` file).
 2. **Unzip**, then `npm install && npm start` (or `installer\check-environment.cmd` to verify the machine).
 3. **Build the Windows installer:** `installer\build-setup.cmd` (needs
    [Inno Setup 6](https://jrsoftware.org/isdl.php) and Node.js 22+) →
-   `installer\output\Amin-Lab-Genie-Setup-1.5.4.exe`.
+   `installer\output\Amin-Lab-Genie-Setup-1.5.5.exe`.
 4. Windows alternative: `.\create-complete-package.ps1 -IncludeTests`.
 
 **Version and signing:** `build-setup.cmd` reads the version from `package.json`

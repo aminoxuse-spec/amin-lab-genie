@@ -10,11 +10,12 @@ import { statusBreakdown } from '../models/QCCheck.ts';
 import { ensureInstallId, getInstitution, updateInstitution } from '../models/Setting.ts';
 import { clearActivity, listActivity, logActivity } from '../models/Activity.ts';
 import { seed } from '../seed.ts';
-import { run, transaction } from '../db.ts';
+import { oneRow, run, transaction } from '../db.ts';
 import { activateLicense, deactivateLicense, generateLicense, importLicense, isValidLicense, licenseStatus, listLicenses, revokeLicense } from '../utils/license.ts';
 import { logger } from '../utils/logger.ts';
 import { createBackup, listBackups } from '../utils/backup.ts';
 import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { basename, join } from 'node:path';
 import { BACKUP_DIR } from '../config.ts';
 
@@ -43,10 +44,51 @@ export function info(req: Request, res: Response): void {
   });
 }
 
+/** عدّادات خفيفة للوحة التحكم (بدون تحميل المستخدمين والقاعات والشعار). */
+export function summary(_req: Request, res: Response): void {
+  const teachers =
+    oneRow<{ total: number }>("SELECT COUNT(*) AS total FROM users WHERE role = 'teacher'")?.total ?? 0;
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ counts: { users: countUsers(), rooms: countRooms(), teachers } });
+}
+
+function logoVersion(logo: string): string {
+  return createHash('sha256').update(logo).digest('hex').slice(0, 12);
+}
+
+/** عنوان الشعار: ملف مخزَّن بدل data URI ضخم داخل كل استجابة. */
+export function logoSrc(logo: string): string {
+  if (!logo || !logo.startsWith('data:image/')) return logo || '/assets/icons/logo.png';
+  return `/api/institution/logo?v=${logoVersion(logo)}`;
+}
+
 /** معلومات المؤسسة العامة (متاحة قبل تسجيل الدخول لعرض الشعار). */
 export function institution(_req: Request, res: Response): void {
+  const value = getInstitution();
   res.setHeader('Cache-Control', 'no-cache');
-  res.json({ institution: getInstitution() });
+  res.json({ institution: { ...value, logo: logoSrc(value.logo), logo_url: logoSrc(value.logo) } });
+}
+
+/** الشعار كملف صورة مع ETag — يخزّنه المتصفح بدل تحميله base64 كل صفحة. */
+export function institutionLogo(req: Request, res: Response): void {
+  const logo = getInstitution().logo || '';
+  if (!logo.startsWith('data:image/')) {
+    res.redirect(302, logo || '/assets/icons/logo.png');
+    return;
+  }
+  const match = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(logo);
+  if (!match) {
+    res.status(404).json({ error: 'الشعار غير صالح' });
+    return;
+  }
+  const etag = `"${logoVersion(logo)}"`;
+  res.setHeader('ETag', etag);
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  if (req.headers['if-none-match'] === etag) {
+    res.status(304).end();
+    return;
+  }
+  res.type(match[1]).send(Buffer.from(match[2].replace(/\s+/g, ''), 'base64'));
 }
 
 /** حالة الترخيص (يخفي عبارة «نسخة تجريبية» عن الملصقات بعد التفعيل). */

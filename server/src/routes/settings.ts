@@ -16,6 +16,7 @@ import {
   generateLicenseKey,
   info,
   institution,
+  summary,
   license,
   listLicenseKeys,
   revokeLicenseKey,
@@ -49,6 +50,7 @@ router.get('/teacher-link', requireAuth, requireAdmin, (_req, res) => {
 });
 
 router.get('/', requireAuth, info);
+router.get('/summary', requireAuth, summary);
 
 router.get('/license', requireAuth, license);
 router.put(

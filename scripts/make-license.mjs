@@ -9,7 +9,7 @@
  * لأن الخادم يعيد اشتقاقه من رقم التثبيت المحلي. اطلب من الزبون إرسال
  * «رقم التثبيت» الظاهر في: الإعدادات ← الترخيص.
  */
-import { installKeyFor, licenseKey } from '../server/src/utils/license.ts';
+import { createSignedLicense, installKeyFor, licenseKey } from '../server/src/utils/license.ts';
 
 const args = process.argv.slice(2);
 const idIndex = args.indexOf('--install-id');
@@ -18,6 +18,17 @@ const installId = idIndex >= 0 ? String(args[idIndex + 1] ?? '').trim() : '';
 if (idIndex >= 0 && !/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/i.test(installId)) {
   console.error('✗ رقم التثبيت يجب أن يكون بصيغة XXXX-XXXX-XXXX-XXXX (مثال: 7607-BB57-A39A-420C)');
   process.exit(1);
+}
+
+if (args.includes('--json')) {
+  // ترخيص موقّع Ed25519 لملف LICENSE.json — لا يحتاج APP_SECRET.
+  const record = createSignedLicense('permanent', 0, installId || undefined);
+  if (!record.sig) {
+    console.error('✗ المفتاح الخاص غير موجود: keys/license-private.key — لا يمكن توقيع الترخيص');
+    process.exit(1);
+  }
+  process.stdout.write(JSON.stringify(record, null, 2));
+  process.exit(0);
 }
 
 console.log('=== Amin-Lab -Pro🔬 — مفتاح الترخيص ===');

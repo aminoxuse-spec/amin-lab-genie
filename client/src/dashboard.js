@@ -164,14 +164,15 @@
 
         // عدّادات إضافية: الفئات، فحوصات الجودة، الأساتذة، استعمال الزمن
         function loadExtraStats() {
-          ['apparatus', 'glassware', 'chemical'].forEach(function (category) {
-            App.api('/inventory?category=' + category)
-              .then(function (data) {
-                counts[category] = (data && data.items ? data.items.length : 0) || 0;
+          App.api('/inventory/counts')
+            .then(function (data) {
+              var byCategory = (data && data.counts) || {};
+              ['apparatus', 'glassware', 'chemical'].forEach(function (category) {
+                counts[category] = byCategory[category] || 0;
                 setStat(category, counts[category]);
-              })
-              .catch(function () {});
-          });
+              });
+            })
+            .catch(function () {});
 
           App.api('/qc/analysis')
             .then(function (data) {
@@ -179,16 +180,15 @@
             })
             .catch(function () {});
 
-          App.api('/settings')
+          App.api('/settings/summary')
             .then(function (data) {
-              var teachers = (data.users || []).filter(function (user) { return user.role !== 'admin'; });
-              setStat('teachers', teachers.length);
+              setStat('teachers', (data.counts && data.counts.teachers) || 0);
             })
             .catch(function () {});
 
-          App.api('/schedule')
+          App.api('/schedule/summary')
             .then(function (data) {
-              setStat('schedule', (data.schedule || []).length);
+              setStat('schedule', data.total || 0);
             })
             .catch(function () {});
         }

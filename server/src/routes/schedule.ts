@@ -6,6 +6,7 @@ import * as controller from '../controllers/scheduleController.ts';
 const router = Router();
 
 router.get('/', requireAuth, controller.list);
+router.get('/summary', requireAuth, controller.summary);
 router.post(
   '/',
   requireAuth,

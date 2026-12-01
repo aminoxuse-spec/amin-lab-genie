@@ -42,6 +42,11 @@ if not exist "server\dist\index.js" (
 )
 
 echo.
+rem بيانات المستخدم (DB/backups/overlay) خارج Program Files (صلاحيات/أمان)
+if not defined DATA_DIR set "DATA_DIR=%LOCALAPPDATA%\Amin-Lab Genie"
+if not exist "!DATA_DIR!" mkdir "!DATA_DIR!"
+
+
 echo بدء Amin-Lab -Pro في نافذة مستقلة ...
 start "" powershell -NoProfile -WindowStyle Hidden -Command "$ready=$false; for($i=0;$i -lt 60;$i++){ try { $r=Invoke-WebRequest -UseBasicParsing 'http://localhost:3000/api/health' -TimeoutSec 2; if($r.StatusCode -eq 200){ $ready=$true; break } } catch {}; Start-Sleep -Milliseconds 500 }; $w=@('--app=http://localhost:3000','--window-size=1340,900'); $e=Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'; $c=Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'; if(Test-Path $e){ Start-Process $e -ArgumentList $w } elseif(Test-Path $c){ Start-Process $c -ArgumentList $w } else { Start-Process 'http://localhost:3000' }"
 

@@ -52,17 +52,25 @@ router.get('/latest-release', requireAuth, async (_req, res) => {
     return;
   }
   try {
+    // قائمة الإصدارات تعمل بلا مصادقة؛ /releases/latest قد يرجع 404
+    // لبعض المستودعات/الإصدارات الحديثة رغم نشرها.
     const response = await fetch(
-      'https://api.github.com/repos/aminoxuse-spec/amin-lab-genie/releases/latest',
+      'https://api.github.com/repos/aminoxuse-spec/amin-lab-genie/releases?per_page=10',
       {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'amin-lab-genie' },
         signal: AbortSignal.timeout(5000),
       },
     );
     if (!response.ok) throw new Error(`GitHub ${response.status}`);
-    const release = (await response.json()) as { tag_name?: string; html_url?: string };
-    const version = String(release.tag_name ?? '').replace(/^v/, '').split('-')[0];
-    const value = version ? { version, url: release.html_url ?? '' } : null;
+    const releases = (await response.json()) as Array<{
+      tag_name?: string;
+      html_url?: string;
+      draft?: boolean;
+      prerelease?: boolean;
+    }>;
+    const release = releases.find((item) => !item.draft && !item.prerelease) ?? releases[0];
+    const version = String(release?.tag_name ?? '').replace(/^v/, '').split('-')[0];
+    const value = version ? { version, url: release?.html_url ?? '' } : null;
     releaseCache = { at: Date.now(), value };
     res.json(value ?? { version: null, url: null });
   } catch (error) {

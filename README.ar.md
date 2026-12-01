@@ -46,9 +46,15 @@ node -v
 # 2) تثبيت التبعيات (الوحيدة: express)
 npm install
 
-# 3) التشغيل
+# 3) البناء (إلزامي: npm start يشغّل server/dist)
+npm run build
+
+# 4) التشغيل
 npm start
 # → http://localhost:3000
+
+# للتطوير (بدون بناء):
+# npm run dev
 ```
 
 **الحسابات الأولى** (تُنشأ عند أول تشغيل على قاعدة فارغة):

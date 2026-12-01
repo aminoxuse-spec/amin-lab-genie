@@ -47,14 +47,16 @@
       '</section>' +
       '<section class="report-section"><h2>تفاصيل الحصص</h2>' + sessionBlocks + '</section>' +
       '<section class="report-section"><h2>تنبيهات المخزون</h2>' + alertsBlock(data.alerts) + '</section>' +
+      App.docSignaturesHtml() +
       ReportKit.footer('تقرير يومي — ' + data.date);
-
-    App.decorateDocument(reportHost, 'التقرير اليومي');
   }
 
   function load() {
     reportHost.innerHTML = '<div class="empty">جارٍ تحميل التقرير…</div>';
-    App.api('/reports/daily?date=' + encodeURIComponent(dateInput.value))
+    App.loadInstitution()
+      .then(function () {
+        return App.api('/reports/daily?date=' + encodeURIComponent(dateInput.value));
+      })
       .then(render)
       .catch(function (error) {
         reportHost.innerHTML = '<div class="empty">' + App.escape(error.message) + '</div>';
