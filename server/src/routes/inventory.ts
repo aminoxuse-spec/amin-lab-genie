@@ -26,6 +26,7 @@ const inventoryRules = {
 
 router.get('/', requireAuth, controller.list);
 router.get('/summary', requireAuth, controller.summary);
+router.get('/counts', requireAuth, controller.counts);
 router.get('/deleted', requireAuth, controller.trash);
 router.get('/lookup', requireAuth, controller.lookup);
 router.get('/movements', requireAuth, controller.movements);

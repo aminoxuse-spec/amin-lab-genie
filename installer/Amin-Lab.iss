@@ -59,7 +59,10 @@ Source: "..\package.json"; DestDir: "{app}"; Flags: ignoreversion
 ; لا نُضمّن .env (APP_SECRET) — التراخيص Ed25519 (مفتاح خاص لدى البائع). سر الجلسات يُولَّد لكل تثبيت in data/.session-secret.
 Source: "..\package-lock.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README-FIRST.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\SETUP-GUIDE-AR-FR-EN.pdf"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
+; المفتاح العام للتحقق من التراخيص الموقّعة — يجب أن يوجد بجانب server/dist
+Source: "..\server\src\license-public.key"; DestDir: "{app}\server\dist"; Flags: ignoreversion
+Source: "..\artifacts\Amin-Lab-Pro-Setup-Guide.pdf"; DestDir: "{app}"; DestName: "SETUP-GUIDE-AR-FR-EN.pdf"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "verify-install.cmd"; DestDir: "{app}\installer"; Flags: ignoreversion
 ; دليل الاستخدام داخل التطبيق يبقى عربياً؛ النسخة الإنجليزية تُشحن بجانبه
 Source: "..\README.ar.md"; DestDir: "{app}\docs"; DestName: "README.md"; Flags: ignoreversion

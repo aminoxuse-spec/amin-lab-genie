@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import {
   clearSchedule,
+  countSchedule,
   createSchedule,
   deleteSchedule,
   findConflict,
@@ -29,6 +30,11 @@ export function list(req: Request, res: Response): void {
       room_id: Number.isInteger(roomId) ? roomId : undefined,
     }),
   });
+}
+
+export function summary(_req: Request, res: Response): void {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ total: countSchedule() });
 }
 
 export function create(req: Request, res: Response): void {

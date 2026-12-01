@@ -69,6 +69,8 @@ function assemble(target) {
   copy(join(ROOT, 'installer/runtime'), join(target, 'runtime'));
   copy(join(ROOT, 'installer/vendor/node_modules'), join(target, 'node_modules'));
   copy(join(ROOT, 'server/dist'), join(target, 'server/dist'));
+  // المفتاح العام للتحقق من التراخيص الموقّعة (لا يُنسخ مع tsc)
+  copy(join(ROOT, 'server/src/license-public.key'), join(target, 'server/dist/license-public.key'));
   copy(join(ROOT, 'server/package.json'), join(target, 'server/package.json'));
   copy(join(ROOT, 'client/src'), join(target, 'client/src'));
   copy(join(ROOT, 'package.json'), join(target, 'package.json'));
@@ -82,10 +84,10 @@ function assemble(target) {
   copy(join(ROOT, 'README.md'), join(target, 'README.md'));
   copy(join(ROOT, 'LICENSE.txt'), join(target, 'LICENSE.txt'));
   copy(join(ROOT, 'docs'), join(target, 'docs'));
-  copy(
-    join(ROOT, 'SETUP-GUIDE-AR-FR-EN.pdf'),
-    join(target, 'SETUP-GUIDE-AR-FR-EN.pdf'),
-  );
+  const guide = join(ROOT, 'artifacts/Amin-Lab-Pro-Setup-Guide.pdf');
+  if (existsSync(guide)) {
+    cpSync(guide, join(target, 'SETUP-GUIDE-AR-FR-EN.pdf'), { force: true });
+  }
 
   mkdirSync(join(target, 'data', 'backups'), { recursive: true });
   writeFileSync(join(target, 'data', '.keep'), '');

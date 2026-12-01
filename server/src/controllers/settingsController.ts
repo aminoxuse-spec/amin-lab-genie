@@ -10,7 +10,7 @@ import { statusBreakdown } from '../models/QCCheck.ts';
 import { ensureInstallId, getInstitution, updateInstitution } from '../models/Setting.ts';
 import { clearActivity, listActivity, logActivity } from '../models/Activity.ts';
 import { seed } from '../seed.ts';
-import { run, transaction } from '../db.ts';
+import { oneRow, run, transaction } from '../db.ts';
 import { activateLicense, deactivateLicense, generateLicense, importLicense, isValidLicense, licenseStatus, listLicenses, revokeLicense } from '../utils/license.ts';
 import { logger } from '../utils/logger.ts';
 import { createBackup, listBackups } from '../utils/backup.ts';
@@ -41,6 +41,14 @@ export function info(req: Request, res: Response): void {
     qc: statusBreakdown(),
     institution: getInstitution(),
   });
+}
+
+/** عدّادات خفيفة للوحة التحكم (بدون تحميل المستخدمين والقاعات والشعار). */
+export function summary(_req: Request, res: Response): void {
+  const teachers =
+    oneRow<{ total: number }>("SELECT COUNT(*) AS total FROM users WHERE role = 'teacher'")?.total ?? 0;
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ counts: { users: countUsers(), rooms: countRooms(), teachers } });
 }
 
 /** معلومات المؤسسة العامة (متاحة قبل تسجيل الدخول لعرض الشعار). */
