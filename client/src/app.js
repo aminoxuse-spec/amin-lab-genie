@@ -162,6 +162,8 @@
   var SKIP_TAGS = /^(SCRIPT|STYLE|NOSCRIPT|CODE|PRE|TEXTAREA)$/;
   var contentObserver = null;
   var contentStarted = false;
+  // طلبات GET الجارية: تمنع تكرار نفس الطلب في الصفحة الواحدة (شارات + لوحة تحكم).
+  var inflightGets = {};
 
   function contentDictionary() {
     var table = window.APP_CONTENT_I18N;
@@ -401,12 +403,16 @@
     /** طلب إلى الـ API مع إرفاق رمز الجلسة ومعالجة 401 وقفل الترخيص. */
     api: function (path, options) {
       options = options || {};
+      var method = options.method || 'GET';
       var headers = { Accept: 'application/json' };
       if (options.body !== undefined) headers['Content-Type'] = 'application/json';
       if (App.token) headers.Authorization = 'Bearer ' + App.token;
 
-      return fetch('/api' + path, {
-        method: options.method || 'GET',
+      var cacheKey = method === 'GET' && options.body === undefined ? path : null;
+      if (cacheKey && inflightGets[cacheKey]) return inflightGets[cacheKey];
+
+      var request = fetch('/api' + path, {
+        method: method,
         headers: headers,
         body: options.body === undefined ? undefined : JSON.stringify(options.body)
       }).then(function (response) {
@@ -443,6 +449,13 @@
             return data;
           });
       });
+
+      if (cacheKey) {
+        inflightGets[cacheKey] = request;
+        var clear = function () { delete inflightGets[cacheKey]; };
+        request.then(clear, clear);
+      }
+      return request;
     },
 
     /** تنزيل أي ملف من الـ API (يتطلب ترويسة المصادقة). */
@@ -562,7 +575,7 @@
      */
     applyLogo: function () {
       App.loadInstitution().then(function (inst) {
-        var logo = inst && inst.logo;
+        var logo = inst && (inst.logo_url || inst.logo);
         if (logo) {
           document.querySelectorAll('[data-brand]').forEach(function (element) {
             element.classList.add('has-logo');
@@ -729,13 +742,14 @@
     /** عدّادات الأقسام في القائمة الجانبية. */
     loadNavCounts: function () {
       if (!App.token) return;
-      ['glassware', 'apparatus', 'chemical'].forEach(function (category) {
-        App.api('/inventory?category=' + category)
-          .then(function (data) {
-            App.setNavCount(category, (data && data.items ? data.items.length : 0) || 0);
-          })
-          .catch(function () {});
-      });
+      App.api('/inventory/counts')
+        .then(function (data) {
+          var counts = (data && data.counts) || {};
+          ['glassware', 'apparatus', 'chemical'].forEach(function (category) {
+            App.setNavCount(category, counts[category] || 0);
+          });
+        })
+        .catch(function () {});
       App.api('/borrowing?status=open')
         .then(function (data) {
           App.setNavCount('borrowing', (data.sessions || []).length);

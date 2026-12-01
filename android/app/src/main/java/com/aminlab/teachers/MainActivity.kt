@@ -21,6 +21,10 @@ class MainActivity : AppCompatActivity() {
 
     // Default server URL. Edit here OR change at runtime via the overflow menu "تغيير الخادم".
     private val defaultUrl = "http://10.234.91.7:3000/mobile/index.html"
+    // عنوان Tailscale: يعمل من أي شبكة (بيانات الهاتف أو Wi-Fi آخر) عندما يكون Tailscale مفعّلاً على الهاتف.
+    private val tailscaleUrl = "http://100.111.68.27:3000/mobile/index.html"
+    private var fallbackAttempts = 0
+    private var mainFrameFailed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,17 +49,18 @@ class MainActivity : AppCompatActivity() {
                 error: android.webkit.WebResourceError?
             ) {
                 if (request?.isForMainFrame != true) return
+                if (tryAlternate(request?.url?.toString())) return
+                mainFrameFailed = true
                 // Avoid repeated dialogs while the page keeps retrying.
                 if (isShowingOfflineDialog) return
                 isShowingOfflineDialog = true
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("تعذّر الوصول إلى الخادم")
-                    .setMessage(
-                        "تأكد أن حاسوب المكتب يعمل وأن الهاتف متصل بنفس شبكة Wi-Fi.\n\n" +
-                            "العنوان الحالي:\n" + (prefs.getString(KEY_URL, defaultUrl) ?: defaultUrl)
-                    )
+                    .setMessage(failureMessage())
                     .setPositiveButton("إعادة المحاولة") { _, _ ->
                         isShowingOfflineDialog = false
+                        fallbackAttempts = 0
+                        mainFrameFailed = false
                         webView.reload()
                     }
                     .setNeutralButton("تغيير العنوان") { _, _ ->
@@ -73,16 +78,17 @@ class MainActivity : AppCompatActivity() {
                 errorResponse: android.webkit.WebResourceResponse?
             ) {
                 if (request?.isForMainFrame != true) return
+                // ردّ HTTP وصل فعلاً من الخادم: لا نبدّل العنوان، بل نعرض الخطأ.
+                mainFrameFailed = true
                 if (isShowingOfflineDialog) return
                 isShowingOfflineDialog = true
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("تعذّر الوصول إلى الخادم")
-                    .setMessage(
-                        "ردّ الخادم برمز " + (errorResponse?.statusCode ?: "?") +
-                            ".\n\nالعنوان الحالي:\n" + (prefs.getString(KEY_URL, defaultUrl) ?: defaultUrl)
-                    )
+                    .setMessage(failureMessage(errorResponse?.statusCode))
                     .setPositiveButton("إعادة المحاولة") { _, _ ->
                         isShowingOfflineDialog = false
+                        fallbackAttempts = 0
+                        mainFrameFailed = false
                         webView.reload()
                     }
                     .setNeutralButton("تغيير العنوان") { _, _ ->
@@ -97,7 +103,9 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
                 val host = request.url?.host
-                val serverHost = android.net.Uri.parse(prefs.getString(KEY_URL, defaultUrl) ?: defaultUrl).host
+                val serverHost = android.net.Uri.parse(
+                    view?.url ?: prefs.getString(KEY_URL, defaultUrl) ?: defaultUrl
+                ).host
                 if (host == serverHost) return false
                 return try {
                     startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
@@ -106,11 +114,18 @@ class MainActivity : AppCompatActivity() {
                     false
                 }
             }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                if (!mainFrameFailed && url != null) {
+                    prefs.edit().putString(KEY_URL, url).apply()
+                    fallbackAttempts = 0
+                }
+            }
         }
         webView.webChromeClient = WebChromeClient()
 
         val url = prefs.getString(KEY_URL, null) ?: defaultUrl
-        webView.loadUrl(url)
+        load(url)
 
         if (!prefs.contains(KEY_URL)) {
             promptUrl(url, allowCancel = true)
@@ -119,6 +134,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menu.add(0, MENU_CHANGE, 0, "تغيير الخادم")
+        menu.add(0, MENU_DIAGNOSE, 1, "تشخيص الاتصال")
         return true
     }
 
@@ -128,8 +144,111 @@ class MainActivity : AppCompatActivity() {
                 promptUrl(prefs.getString(KEY_URL, defaultUrl) ?: defaultUrl, allowCancel = true)
                 true
             }
+            MENU_DIAGNOSE -> {
+                diagnose()
+                true
+            }
             else -> super.onOptionsItemSelected(item)
         }
+    }
+
+    private fun load(url: String) {
+        mainFrameFailed = false
+        webView.loadUrl(url)
+    }
+
+    private fun sameHost(a: String, b: String): Boolean =
+        android.net.Uri.parse(a).host == android.net.Uri.parse(b).host
+
+    /**
+     * عند فشل العنوان المحفوظ يجرّب العنوان البديل مرة واحدة (المحلي ↔ Tailscale)
+     * قبل إظهار نافذة الخطأ، ثم يحفظ العنوان الذي نجح.
+     */
+    private fun tryAlternate(currentUrl: String? = null): Boolean {
+        if (fallbackAttempts >= 2) return false
+        val current = currentUrl ?: webView.url?.toString() ?: return false
+        val alternate = when {
+            sameHost(current, defaultUrl) -> tailscaleUrl
+            sameHost(current, tailscaleUrl) -> defaultUrl
+            // عنوان محفوظ قديم (IP سابق مثلاً): جرّب عنوان Tailscale المعروف.
+            else -> tailscaleUrl
+        }
+        fallbackAttempts++
+        mainFrameFailed = false
+        android.widget.Toast.makeText(
+            this,
+            "تعذّر الوصول إلى الخادم، جارٍ تجربة العنوان البديل…",
+            android.widget.Toast.LENGTH_LONG
+        ).show()
+        load(alternate)
+        return true
+    }
+
+    private fun failureMessage(status: Int? = null): String {
+        val attempted = webView.url ?: prefs.getString(KEY_URL, defaultUrl) ?: defaultUrl
+        val head = if (status != null) {
+            "ردّ الخادم بالرمز $status."
+        } else {
+            "تعذّر الاتصال بالخادم بالعنوان الحالي وبالعنوان البديل."
+        }
+        return head +
+            "\n\nتأكد أن حاسوب المكتب يعمل، وأن Tailscale مفعّل على الهاتف إن كنت خارج شبكة المكتب." +
+            "\n\nالعنوان المُجرَّب:\n" + attempted
+    }
+
+    /** فحص العنوانين من الهاتف وعرض النتيجة، مع زر لتجربة الاحتياط فعلياً. */
+    private fun diagnose() {
+        android.widget.Toast.makeText(this, "جارٍ فحص الاتصال…", android.widget.Toast.LENGTH_SHORT).show()
+        Thread {
+            val report = listOf(defaultUrl, tailscaleUrl).joinToString("\n\n") { url ->
+                val (ok, note) = probe(url)
+                (if (ok) "✅ " else "❌ ") + url + "\n" + note
+            }
+            runOnUiThread {
+                AlertDialog.Builder(this)
+                    .setTitle("تشخيص الاتصال")
+                    .setMessage(report)
+                    .setPositiveButton("إغلاق", null)
+                    .setNeutralButton("اختبار الاحتياط") { _, _ -> challengeFallback() }
+                    .show()
+            }
+        }.start()
+    }
+
+    private fun probe(url: String): Pair<Boolean, String> {
+        var conn: java.net.HttpURLConnection? = null
+        return try {
+            val started = System.currentTimeMillis()
+            val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+            conn = c
+            c.requestMethod = "GET"
+            c.connectTimeout = 4000
+            c.readTimeout = 4000
+            c.instanceFollowRedirects = false
+            val code = c.responseCode
+            (code in 200..399) to ("HTTP $code · " + (System.currentTimeMillis() - started) + "ms")
+        } catch (error: Exception) {
+            false to (error.message ?: error.javaClass.simpleName)
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    /** يحمّل عنواناً غير متاح عمداً للتأكد من أن الانتقال التلقائي يعمل على الهاتف. */
+    private fun challengeFallback() {
+        AlertDialog.Builder(this)
+            .setTitle("اختبار الاحتياط")
+            .setMessage(
+                "سيُحمَّل عنوان غير متاح عمداً، ثم يجب أن ينتقل التطبيق تلقائياً إلى العنوان البديل " +
+                    "وتظهر صفحة الدخول. هل تريد المتابعة؟"
+            )
+            .setPositiveButton("ابدأ") { _, _ ->
+                val bad = "http://127.0.0.1:9/mobile/index.html"
+                fallbackAttempts = 0
+                load(bad)
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
     }
 
     private fun promptUrl(current: String, allowCancel: Boolean) {
@@ -146,7 +265,8 @@ class MainActivity : AppCompatActivity() {
                     return@setPositiveButton
                 }
                 prefs.edit().putString(KEY_URL, u).apply()
-                webView.loadUrl(u)
+                fallbackAttempts = 0
+                load(u)
             }
         if (allowCancel) builder.setNegativeButton("إلغاء", null)
         builder.setCancelable(allowCancel)
@@ -165,5 +285,6 @@ class MainActivity : AppCompatActivity() {
         private const val PREFS = "aminlab"
         private const val KEY_URL = "server_url"
         private const val MENU_CHANGE = 1
+        private const val MENU_DIAGNOSE = 2
     }
 }

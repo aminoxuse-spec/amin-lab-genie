@@ -15,7 +15,7 @@ import settingsRoutes from './routes/settings.ts';
 import appUpdateRoutes from './routes/appUpdate.ts';
 import importRoutes from './routes/import.ts';
 import requestRoutes from './routes/requests.ts';
-import { institution as institutionPublic } from './controllers/settingsController.ts';
+import { institution as institutionPublic, institutionLogo } from './controllers/settingsController.ts';
 
 export function createApp(): express.Express {
   const app = express();
@@ -81,6 +81,7 @@ export function createApp(): express.Express {
   app.use('/api/qc', requireLicense, qcRoutes);
   app.use('/api/experiments', requireLicense, experimentRoutes);
   app.use('/api/reports', requireLicense, reportRoutes);
+  app.get('/api/institution/logo', institutionLogo);
   app.get('/api/institution', institutionPublic);
 
   // طبقة تحديث الواجهة تسبق النسخة المثبّتة (تُطبّق دون إعادة تثبيت أو تشغيل).

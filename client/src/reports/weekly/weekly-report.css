@@ -31,6 +31,19 @@
 /* ---------------------------- الترويسة ---------------------------- */
 
 .weekly-official-head { text-align: center; line-height: 1.75; margin-bottom: 5mm; }
+.weekly-head-top {
+  display: grid;
+  grid-template-columns: 24mm minmax(0, 1fr) 24mm;
+  align-items: center;
+  gap: 3mm;
+}
+.weekly-head-text { min-width: 0; }
+.weekly-head-slot { width: 24mm; }
+.weekly-head-top .report-logo {
+  width: 24mm;
+  height: 24mm;
+  justify-self: start;
+}
 .weekly-directorate { margin: 0; font-weight: 600; font-size: 0.95rem; }
 .weekly-school { margin: 0; font-weight: 700; font-size: 1rem; }
 .weekly-number { margin: 2mm 0 0; font-size: 0.9rem; }
@@ -159,6 +172,7 @@
   .weekly-official-head,
   .weekly-notes,
   .weekly-signatures { break-inside: avoid; }
+  .weekly-head-top .report-logo { width: 22mm; height: 22mm; }
   .day-chart .day-bars b {
     background: #0f766e !important;
     -webkit-print-color-adjust: exact;

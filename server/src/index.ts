@@ -13,7 +13,7 @@ licenseStatus();
 logger.info(`خزنة ربط الجهاز: ${vaultLocation()}`);
 
 if (SECRET === DEFAULT_SECRET) {
-  const message = 'APP_SECRET غير مضبوط — لا تستخدم هذا السر في الإنتاج (يُوقّع به الجلسات والترخيص).';
+  const message = 'SESSION_SECRET/APP_SECRET غير مضبوط — لا تستخدم السر الافتراضي في الإنتاج (يُوقّع به الجلسات).';
   if (process.env.NODE_ENV === 'production') {
     logger.error(message);
     process.exit(1);

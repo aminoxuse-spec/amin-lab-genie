@@ -187,6 +187,18 @@ export function purgeInventory(id: number): boolean {
   return run('DELETE FROM inventory WHERE id = ?', id).changes > 0;
 }
 
+/** عدد الأصناف النشطة لكل فئة — استعلام خفيف لشارات القائمة ولوحة التحكم. */
+export function inventoryCategoryCounts(): Record<InventoryCategory, number> {
+  const counts: Record<InventoryCategory, number> = { apparatus: 0, glassware: 0, chemical: 0 };
+  const rows = allRows<{ category: InventoryCategory; total: number }>(
+    'SELECT category, COUNT(*) AS total FROM inventory WHERE deleted_at IS NULL GROUP BY category',
+  );
+  for (const row of rows) {
+    if (row.category in counts) counts[row.category] = row.total;
+  }
+  return counts;
+}
+
 export function countDeleted(): number {
   const row = oneRow<{ total: number }>('SELECT COUNT(*) AS total FROM inventory WHERE deleted_at IS NOT NULL');
   return row?.total ?? 0;

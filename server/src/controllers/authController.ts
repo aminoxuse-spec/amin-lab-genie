@@ -4,6 +4,7 @@ import { hashPassword, signToken, verifyPassword } from '../utils/security.ts';
 import type { AuthedRequest } from '../middleware/auth.ts';
 import type { UserRole } from '../utils/security.ts';
 import { logger } from '../utils/logger.ts';
+import { forgetInitialPassword } from '../utils/firstRunCredentials.ts';
 
 export function login(req: Request, res: Response): void {
   const { username, password } = req.body as { username?: string; password?: string };
@@ -51,6 +52,7 @@ export function changePassword(req: Request, res: Response): void {
     return;
   }
   updatePassword(current.id, hashPassword(body.new_password));
+  forgetInitialPassword(current.username);
   logger.info('تغيير كلمة المرور', { userId: current.id });
   res.json({ ok: true });
 }
@@ -68,7 +70,10 @@ export function update(req: Request, res: Response): void {
     return;
   }
   const body = req.body as { full_name: string; role: UserRole; phone?: string; specialty?: string; password?: string };
-  if (body.password) updatePassword(id, hashPassword(body.password));
+  if (body.password) {
+    updatePassword(id, hashPassword(body.password));
+    forgetInitialPassword(target.username);
+  }
   const user = updateUser(id, {
     full_name: body.full_name,
     role: body.role,
