@@ -1,9 +1,30 @@
+export type ReleaseAsset = {
+  name?: string;
+  browser_download_url?: string;
+  digest?: string;
+};
+
 export type GitHubRelease = {
   tag_name?: string;
   html_url?: string;
   draft?: boolean;
   prerelease?: boolean;
+  assets?: ReleaseAsset[];
 };
+
+/** المثبت الرئيسي (Setup) من أصول الإصدار. */
+export function installerAsset(release: GitHubRelease | undefined): ReleaseAsset | undefined {
+  const assets = release?.assets ?? [];
+  return (
+    assets.find((asset) => /^Amin-Lab-Genie-Setup-.*\.exe$/i.test(asset.name ?? '')) ??
+    assets.find((asset) => /Setup-.*\.exe$/i.test(asset.name ?? ''))
+  );
+}
+
+/** sha256:… → hex صغير. */
+export function assetSha256(asset: ReleaseAsset | undefined): string {
+  return String(asset?.digest ?? '').replace(/^sha256:/i, '').trim().toLowerCase();
+}
 
 /** أحدث إصدار منشور غير مسودة وغير prerelease، وإلا أول عنصر. */
 export function pickLatestRelease(releases: GitHubRelease[]): GitHubRelease | undefined {

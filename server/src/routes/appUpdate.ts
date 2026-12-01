@@ -4,7 +4,7 @@ import { join, normalize, resolve, sep } from 'node:path';
 import { requireAdmin, requireAuth } from '../middleware/auth.ts';
 import { CLIENT_OVERLAY_DIR } from '../config.ts';
 import { logger } from '../utils/logger.ts';
-import { pickLatestRelease, releaseVersion, type GitHubRelease } from '../utils/releases.ts';
+import { pickLatestRelease, releaseVersion, installerAsset, assetSha256, type GitHubRelease } from '../utils/releases.ts';
 
 const router = Router();
 
@@ -42,7 +42,7 @@ function readVersion(): { version: string; appliedAt: string } | null {
  * أحدث إصدار منشور على GitHub — يُجلب من الخادم لا من المتصفح، لأن سياسة
  * CSP تمنع connect-src إلى api.github.com. الفشل صامت (بلا إنترنت).
  */
-let releaseCache: { at: number; value: { version: string; url: string } | null } = { at: 0, value: null };
+let releaseCache: { at: number; value: { version: string; url: string; sha256?: string; downloadUrl?: string } | null } = { at: 0, value: null };
 const RELEASE_TTL_MS = 6 * 60 * 60 * 1000;
 const RELEASE_FAILURE_TTL_MS = 10 * 60 * 1000;
 
@@ -66,7 +66,15 @@ router.get('/latest-release', requireAuth, async (_req, res) => {
     const releases = (await response.json()) as GitHubRelease[];
     const release = pickLatestRelease(releases);
     const version = releaseVersion(release?.tag_name);
-    const value = version ? { version, url: release?.html_url ?? '' } : null;
+    const asset = installerAsset(release);
+    const value = version
+      ? {
+          version,
+          url: release?.html_url ?? '',
+          sha256: assetSha256(asset),
+          downloadUrl: asset?.browser_download_url ?? '',
+        }
+      : null;
     releaseCache = { at: Date.now(), value };
     res.json(value ?? { version: null, url: null });
   } catch (error) {
