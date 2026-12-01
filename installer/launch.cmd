@@ -3,6 +3,8 @@ chcp 65001 >nul
 title Amin-Lab -Pro
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"
+if not defined PORT set "PORT=3000"
+if not defined HOST set "HOST=0.0.0.0"
 
 rem المسار المضمّن قد يحتوي مسافة (Program Files) — نتحقق منه بـ if exist لا بـ where
 set "NODE_EXE=%~dp0runtime\node.exe"

@@ -4,6 +4,7 @@ import { join, normalize, resolve, sep } from 'node:path';
 import { requireAdmin, requireAuth } from '../middleware/auth.ts';
 import { CLIENT_OVERLAY_DIR } from '../config.ts';
 import { logger } from '../utils/logger.ts';
+import { pickLatestRelease, releaseVersion, type GitHubRelease } from '../utils/releases.ts';
 
 const router = Router();
 
@@ -62,14 +63,9 @@ router.get('/latest-release', requireAuth, async (_req, res) => {
       },
     );
     if (!response.ok) throw new Error(`GitHub ${response.status}`);
-    const releases = (await response.json()) as Array<{
-      tag_name?: string;
-      html_url?: string;
-      draft?: boolean;
-      prerelease?: boolean;
-    }>;
-    const release = releases.find((item) => !item.draft && !item.prerelease) ?? releases[0];
-    const version = String(release?.tag_name ?? '').replace(/^v/, '').split('-')[0];
+    const releases = (await response.json()) as GitHubRelease[];
+    const release = pickLatestRelease(releases);
+    const version = releaseVersion(release?.tag_name);
     const value = version ? { version, url: release?.html_url ?? '' } : null;
     releaseCache = { at: Date.now(), value };
     res.json(value ?? { version: null, url: null });

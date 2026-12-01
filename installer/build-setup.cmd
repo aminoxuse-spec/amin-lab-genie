@@ -152,6 +152,11 @@ echo [OK] تم توقيع المثبتين والتحقق من توقيعهما.
 :sign_done
 
 echo.
+echo === SHA-256 ===
+node "%~dp0..\scripts\write-checksums.mjs"
+if errorlevel 1 goto :fail_checksums
+
+echo.
 echo ✅ تم إنشاء المثبتات (الإصدار %VERSION%):
 dir /b "%~dp0output\*%VERSION%*.exe"
 echo.
@@ -189,4 +194,8 @@ exit /b 1
 
 :fail_sign
 echo [خطأ] فشل توقيع المثبتات — تحقق من الشهادة وكلمة المرور و signtool
+exit /b 1
+
+:fail_checksums
+echo [خطأ] فشل توليد ملف SHA-256
 exit /b 1
