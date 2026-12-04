@@ -81,11 +81,33 @@ test('تسجيل الدخول يرفض بيانات خاطئة ويقبل الص
   });
   assert.equal(good.status, 200);
   assert.equal(good.data.user.role, 'admin');
+  assert.equal(good.data.user.mustChangePassword, true);
   token = good.data.token;
 
   const me = await call('/api/auth/me');
   assert.equal(me.status, 200);
   assert.equal(me.data.user.username, 'admin');
+  assert.equal(me.data.mustChangePassword, true);
+
+  // كلمة المرور المؤقتة تُقفل بقية المسارات حتى تُغيَّر.
+  const blocked = await call('/api/inventory');
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.data.code, 'PASSWORD_CHANGE_REQUIRED');
+
+  const changed = await call('/api/auth/password', {
+    method: 'PUT',
+    body: { current_password: 'test-admin-pass', new_password: 'test-admin-pass-v2' },
+  });
+  assert.equal(changed.status, 200);
+
+  const relogin = await call('/api/auth/login', {
+    method: 'POST',
+    auth: '',
+    body: { username: 'admin', password: 'test-admin-pass-v2' },
+  });
+  assert.equal(relogin.status, 200);
+  assert.equal(relogin.data.user.mustChangePassword, false);
+  token = relogin.data.token;
 });
 
 test('الجرد يبدأ ببيانات تجريبية ويقبل إضافة صنف', async () => {

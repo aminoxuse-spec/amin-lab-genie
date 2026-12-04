@@ -6,6 +6,7 @@ import { countUsers, createUser, findByUsername } from './models/User.ts';
 import { countRooms, listRooms, createRoom } from './models/LabRoom.ts';
 import { createInventory, listInventory } from './models/Inventory.ts';
 import { hashPassword } from './utils/security.ts';
+import { setSettings } from './models/Setting.ts';
 import { logger } from './utils/logger.ts';
 
 /** كلمة مرور قوية عشوائية (24 حرفاً) تُولَّد عند أول تشغيل إن لم تُضبط بالبيئة. */
@@ -42,6 +43,7 @@ export function seed(): void {
       role: 'teacher',
       password_hash: hashPassword(teacherPassword),
     });
+    setSettings({ 'auth.admin_password_change_required': '1' });
 
     if (generated.length > 0) {
       const file = join(DATA_DIR, 'first-run-credentials.txt');

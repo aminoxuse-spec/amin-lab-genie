@@ -25,7 +25,7 @@ router.put(
   requireAuth,
   validateBody({
     current_password: { type: 'string', required: true, minLength: 6, maxLength: 120 },
-    new_password: { type: 'string', required: true, minLength: 6, maxLength: 120 },
+    new_password: { type: 'string', required: true, minLength: 12, maxLength: 120 },
   }),
   controller.changePassword,
 );

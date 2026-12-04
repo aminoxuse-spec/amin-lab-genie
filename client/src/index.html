@@ -29,9 +29,23 @@
         <button class="btn btn-primary u-width-100-justify-content-center" type="submit" id="submitBtn">دخول</button>
       </form>
 
+      <form id="firstPasswordChangeForm" hidden>
+        <h2>تغيير كلمة مرور المدير</h2>
+        <p>يلزم تعيين كلمة مرور جديدة قبل استخدام النظام (12 حرفاً على الأقل).</p>
+        <div class="field">
+          <label for="newPassword">كلمة المرور الجديدة</label>
+          <input id="newPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="120" />
+        </div>
+        <div class="field u-margin-bottom-1rem">
+          <label for="confirmNewPassword">تأكيد كلمة المرور</label>
+          <input id="confirmNewPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="120" />
+        </div>
+        <button class="btn btn-primary u-width-100-justify-content-center" type="submit">حفظ كلمة المرور</button>
+      </form>
+
       <div class="login-hint">
-        بيانات الدخول الحالية في ملف <code>data/credentials.txt</code> على الخادم (آخر سطر لكل حساب هو الأحدث).<br />
-        غيّر كلمة المرور بعد أول دخول: <code>npm run set-password -- admin</code>
+        بيانات الدخول الحالية في ملف <code>data/first-run-credentials.txt</code> على الخادم.<br />
+        استعادة كلمة المرور موثقة في <code>docs/PASSWORD-RECOVERY.md</code>.
       </div>
     </main>
 

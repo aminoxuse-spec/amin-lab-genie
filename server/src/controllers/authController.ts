@@ -5,6 +5,7 @@ import type { AuthedRequest } from '../middleware/auth.ts';
 import type { UserRole } from '../utils/security.ts';
 import { logger } from '../utils/logger.ts';
 import { forgetInitialPassword } from '../utils/firstRunCredentials.ts';
+import { allSettings, setSettings } from '../models/Setting.ts';
 
 export function login(req: Request, res: Response): void {
   const { username, password } = req.body as { username?: string; password?: string };
@@ -17,6 +18,8 @@ export function login(req: Request, res: Response): void {
   }
 
   const token = signToken({ id: account.id, username: account.username, role: account.role });
+  const mustChangePassword =
+    account.role === 'admin' && allSettings()['auth.admin_password_change_required'] === '1';
   logger.info('دخول ناجح', { username: account.username, role: account.role });
   res.json({
     token,
@@ -26,12 +29,16 @@ export function login(req: Request, res: Response): void {
       full_name: account.full_name,
       role: account.role,
       specialty: account.specialty,
+      mustChangePassword,
     },
   });
 }
 
 export function me(req: Request, res: Response): void {
-  res.json({ user: (req as AuthedRequest).currentUser });
+  const current = (req as AuthedRequest).currentUser;
+  const mustChangePassword =
+    current?.role === 'admin' && allSettings()['auth.admin_password_change_required'] === '1';
+  res.json({ user: current, mustChangePassword });
 }
 
 export function index(_req: Request, res: Response): void {
@@ -53,6 +60,7 @@ export function changePassword(req: Request, res: Response): void {
   }
   updatePassword(current.id, hashPassword(body.new_password));
   forgetInitialPassword(current.username);
+  if (current.role === 'admin') setSettings({ 'auth.admin_password_change_required': '0' });
   logger.info('تغيير كلمة المرور', { userId: current.id });
   res.json({ ok: true });
 }

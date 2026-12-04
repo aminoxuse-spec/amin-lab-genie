@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from 'express';
 import { verifyToken, type TokenPayload } from '../utils/security.ts';
 import { findById, type User } from '../models/User.ts';
+import { allSettings } from '../models/Setting.ts';
 
 export type AuthedRequest = Request & { auth?: TokenPayload; currentUser?: User };
 
@@ -8,6 +9,11 @@ function extractToken(req: Request): string {
   const header = req.header('authorization') ?? '';
   if (header.toLowerCase().startsWith('bearer ')) return header.slice(7).trim();
   return (req.header('x-session-token') ?? '').trim();
+}
+
+/** كلمة مرور المدير الأولى إلزامية التغيير قبل أي استخدام للنظام. */
+function mustChangePassword(user: User): boolean {
+  return user.role === 'admin' && allSettings()['auth.admin_password_change_required'] === '1';
 }
 
 export const requireAuth: RequestHandler = (req, res, next) => {
@@ -24,6 +30,16 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   const authed = req as AuthedRequest;
   authed.auth = payload;
   authed.currentUser = user;
+  if (mustChangePassword(user)) {
+    const path = req.originalUrl.split('?')[0];
+    if (path !== '/api/auth/password' && path !== '/api/auth/me') {
+      res.status(403).json({
+        code: 'PASSWORD_CHANGE_REQUIRED',
+        error: 'يجب تغيير كلمة مرور المدير قبل استخدام النظام.',
+      });
+      return;
+    }
+  }
   next();
 };
 
