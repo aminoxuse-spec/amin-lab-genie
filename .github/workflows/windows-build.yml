@@ -69,7 +69,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: amin-lab-genie-installers
-          path: installer/output/*.exe
+          path: |
+            installer/output/*.exe
+            installer/output/SHA256SUMS-*.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -132,7 +134,7 @@ jobs:
             }
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          Get-ChildItem installers\*.exe | ForEach-Object {
+          Get-ChildItem installers\*.exe, installers\*.txt | ForEach-Object {
             gh release upload "$env:GITHUB_REF_NAME" $_.FullName --repo "$env:GITHUB_REPOSITORY" --clobber
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

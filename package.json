@@ -24,6 +24,7 @@
     "package": "node scripts/create-package.mjs",
     "deliveries": "node scripts/make-deliveries.mjs",
     "check:deliveries": "node scripts/check-deliveries.mjs",
+    "checksums": "node scripts/write-checksums.mjs",
     "deb": "node linux/build-deb.mjs",
     "set-password": "node scripts/set-password.mjs",
     "apk:publish": "node scripts/publish-apk.mjs --build",

@@ -1,6 +1,7 @@
 param(
   [string]$Source = (Split-Path -Parent $PSScriptRoot),
-  [string]$Destination = 'C:\Program Files\Amin-Lab Genie'
+  [string]$Destination = 'C:\Program Files\Amin-Lab Genie',
+  [switch]$StopOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,6 +28,11 @@ try {
     Stop-Process -Id $process.ProcessId -Force
   }
   Start-Sleep -Seconds 2
+
+  if ($StopOnly) {
+    Write-Log 'STOP OK'
+    exit 0
+  }
 
   Copy-Item (Join-Path $Source 'server\dist\*') (Join-Path $Destination 'server\dist\') -Recurse -Force
   Copy-Item (Join-Path $Source 'server\package.json') (Join-Path $Destination 'server\package.json') -Force
