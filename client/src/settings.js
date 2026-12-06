@@ -435,7 +435,13 @@
         list.forEach(function (item) {
           var option = document.createElement('option');
           option.value = item.url;
-          option.textContent = (item.kind === 'tailscale' ? 'Tailscale (أي شبكة) — ' : 'شبكة محلية — ') + item.url;
+          var label =
+            item.kind === 'tailscale'
+              ? 'Tailscale (أي شبكة) — '
+              : item.kind === 'public'
+                ? 'رابط عام (أي شبكة) — '
+                : 'شبكة محلية — ';
+          option.textContent = label + item.url;
           select.appendChild(option);
         });
         badge.textContent = list.length ? list.length + ' عنوان' : 'لا عنوان';
@@ -475,9 +481,12 @@
           });
         }
         var hasTailscale = list.some(function (item) { return item.kind === 'tailscale'; });
-        hint.textContent = hasTailscale
-          ? 'عنوان Tailscale متاح: يصل إلى هذا الخادم من أي Wi-Fi أو بيانات الهاتف بعد تثبيت Tailscale على الجهازين.'
-          : 'لا يوجد عنوان Tailscale الآن: ثبّته على هذا الحاسوب وعلى هواتف الأساتذة ليصبح التطبيق يعمل من أي شبكة.';
+        var hasPublic = list.some(function (item) { return item.kind === 'public'; });
+        hint.textContent = hasPublic
+          ? 'الرابط العام متاح: يعمل من أي Wi-Fi أو بيانات الهاتف دون تثبيت شيء على الهاتف (يتطلب تفعيل Funnel).'
+          : hasTailscale
+            ? 'عنوان Tailscale متاح: يصل إلى هذا الخادم من أي Wi-Fi أو بيانات الهاتف بعد تثبيت Tailscale على الجهازين.'
+            : 'لا يوجد عنوان يعمل من خارج الشبكة: ثبّت Tailscale أو اضبط PUBLIC_URL بعد تفعيل Funnel.';
         render();
       })
       .catch(function () { card.hidden = true; });

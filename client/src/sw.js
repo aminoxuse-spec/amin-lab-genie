@@ -1,5 +1,5 @@
 /* Amin-Lab -Pro🔬 — Service Worker */
-const CACHE = 'amin-lab-genie-v69';
+const CACHE = 'amin-lab-genie-v71';
 const SHELL = [
   '/index.html',
   '/dashboard.html',
@@ -54,6 +54,23 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => caches.match(request).then((cached) => cached || caches.match('/index.html'))),
+    );
+    return;
+  }
+
+  // ملفات JS/CSS: الشبكة أولاً (بتجاوز كاش HTTP) حتى يظهر تحديث الواجهة فوراً،
+  // والكاش احتياطياً دون اتصال.
+  if (/\.(?:js|css)$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(new Request(request, { cache: 'no-store' }))
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || Response.error())),
     );
     return;
   }

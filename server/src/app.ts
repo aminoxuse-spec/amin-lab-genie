@@ -20,6 +20,10 @@ import { institution as institutionPublic, institutionLogo } from './controllers
 export function createApp(): express.Express {
   const app = express();
   app.disable('x-powered-by');
+  // Tailscale Funnel يمرّر الطلبات من 127.0.0.1 مع X-Forwarded-For؛ نثق بالـloopback
+  // فقط حتى يُقرأ عنوان العميل الحقيقي في حدّ محاولات الدخول. طلبات الشبكة المحلية
+  // تصل بعنوانها الفعلي ولا يمكنها تزوير الترويسة.
+  app.set('trust proxy', 'loopback');
 
   app.use(express.json({ limit: '12mb' }));
   app.use(compress());
@@ -86,12 +90,13 @@ export function createApp(): express.Express {
 
   // طبقة تحديث الواجهة تسبق النسخة المثبّتة (تُطبّق دون إعادة تثبيت أو تشغيل).
   const staticHeaders = (res: Response, filePath: string): void => {
-    // الصفحات والـService Worker تُتحقق دائماً، والأصول الثابتة تُخزَّن ساعة واحدة
-    if (filePath.endsWith('sw.js') || filePath.endsWith('.html')) {
+    // الصفحات والسكربتات والأنماط والـService Worker تُتحقق دائماً حتى تصل تحديثات
+    // طبقة الواجهة فوراً (أسماء الملفات غير مُبصومة)، والصور والخطوط تُخزَّن ساعة واحدة.
+    if (filePath.endsWith('sw.js') || /\.(?:html|css|js|mjs)$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'no-cache');
       return;
     }
-    if (/\.(?:css|js|mjs|png|jpe?g|svg|ico|webp|woff2?|webmanifest)$/i.test(filePath)) {
+    if (/\.(?:png|jpe?g|svg|ico|webp|woff2?|webmanifest)$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'public, max-age=3600');
     }
   };

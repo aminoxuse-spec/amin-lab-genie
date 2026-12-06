@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { networkInterfaces } from 'node:os';
 import { requireAdmin, requireAuth } from '../middleware/auth.ts';
 import { validateBody } from '../middleware/validation.ts';
-import { PORT } from '../config.ts';
+import { PORT, PUBLIC_URL } from '../config.ts';
 import {
   activate,
   activity,
@@ -28,11 +28,14 @@ import {
 const router = Router();
 
 /**
- * روابط تطبيق الأساتذة: عنوان الشبكة المحلية وعنوان Tailscale
- * (نطاق 100.64.0.0/10) الذي يصل إلى الخادم من أي شبكة Wi-Fi أو بيانات الهاتف.
+ * روابط تطبيق الأساتذة: الرابط العام (PUBLIC_URL) وعنوان Tailscale
+ * (نطاق 100.64.0.0/10) وعنوان الشبكة المحلية.
  */
 router.get('/teacher-link', requireAuth, requireAdmin, (_req, res) => {
-  const addresses: { url: string; kind: 'tailscale' | 'lan'; iface: string }[] = [];
+  const addresses: { url: string; kind: 'tailscale' | 'public' | 'lan'; iface: string }[] = [];
+  if (PUBLIC_URL) {
+    addresses.push({ url: `${PUBLIC_URL}/mobile/index.html`, kind: 'public', iface: 'public' });
+  }
   for (const [name, entries] of Object.entries(networkInterfaces())) {
     for (const entry of entries ?? []) {
       if (String(entry.family) !== 'IPv4' || entry.internal) continue;
@@ -45,7 +48,8 @@ router.get('/teacher-link', requireAuth, requireAdmin, (_req, res) => {
       });
     }
   }
-  addresses.sort((left, right) => (left.kind === right.kind ? 0 : left.kind === 'tailscale' ? -1 : 1));
+  const order = { tailscale: 0, public: 1, lan: 2 } as const;
+  addresses.sort((left, right) => order[left.kind] - order[right.kind]);
   res.json({ port: PORT, addresses, recommended: addresses[0]?.url ?? null });
 });
 

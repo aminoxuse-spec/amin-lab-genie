@@ -16,6 +16,12 @@ export const APP_VERSION = '1.5.5';
 export const PORT = Number(process.env.PORT ?? 3000);
 export const HOST = process.env.HOST ?? '0.0.0.0';
 
+/**
+ * رابط عام لتطبيق الأساتذة (Tailscale Funnel أو نطاق) يظهر في الإعدادات مع QR.
+ * يُكتب الأصل فقط بلا مسار: https://desktop-xxxx.tailnet.ts.net
+ */
+export const PUBLIC_URL = (process.env.PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
+
 export const DATA_DIR = resolve(process.env.DATA_DIR ?? 'data');
 export const DB_PATH = resolve(process.env.DB_PATH ?? `${DATA_DIR}/amin-lab-genie.sqlite`);
 export const BACKUP_DIR = resolve(process.env.BACKUP_DIR ?? `${DATA_DIR}/backups`);

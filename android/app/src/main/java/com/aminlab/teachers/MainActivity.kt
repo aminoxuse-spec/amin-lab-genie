@@ -13,6 +13,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
 import androidx.appcompat.app.AppCompatActivity
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutorCompletionService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
@@ -23,6 +27,11 @@ class MainActivity : AppCompatActivity() {
     private val defaultUrl = "http://10.234.91.7:3000/mobile/index.html"
     // عنوان Tailscale: يعمل من أي شبكة (بيانات الهاتف أو Wi-Fi آخر) عندما يكون Tailscale مفعّلاً على الهاتف.
     private val tailscaleUrl = "http://100.111.68.27:3000/mobile/index.html"
+    // رابط عام عبر Tailscale Funnel: يعمل من أي Wi-Fi أو بيانات الهاتف دون تثبيت
+    // Tailscale على الهاتف (يتطلب تفعيل Funnel على حساب Tailscale لحاسوب المكتب).
+    private val funnelUrl = "https://desktop-t55mh0v.tail78e9bb.ts.net/mobile/index.html"
+    // الترتيب: Tailscale ثم الرابط العام ثم الشبكة المحلية.
+    private val candidates = listOf(tailscaleUrl, funnelUrl, defaultUrl)
     private var fallbackAttempts = 0
     private var mainFrameFailed = false
 
@@ -104,7 +113,7 @@ class MainActivity : AppCompatActivity() {
                 val url = request?.url?.toString() ?: return false
                 val host = request.url?.host
                 val serverHost = android.net.Uri.parse(
-                    view?.url ?: prefs.getString(KEY_URL, defaultUrl) ?: defaultUrl
+                    view?.url ?: prefs.getString(KEY_URL, tailscaleUrl) ?: tailscaleUrl
                 ).host
                 if (host == serverHost) return false
                 return try {
@@ -124,12 +133,8 @@ class MainActivity : AppCompatActivity() {
         }
         webView.webChromeClient = WebChromeClient()
 
-        val url = prefs.getString(KEY_URL, null) ?: defaultUrl
-        load(url)
-
-        if (!prefs.contains(KEY_URL)) {
-            promptUrl(url, allowCancel = true)
-        }
+        // يفحص العناوين الثلاثة بالتوازي ويحمّل أول عنوان يستجيب (أسرع إقلاع).
+        connectFastest()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -141,7 +146,7 @@ class MainActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             MENU_CHANGE -> {
-                promptUrl(prefs.getString(KEY_URL, defaultUrl) ?: defaultUrl, allowCancel = true)
+                promptUrl(prefs.getString(KEY_URL, tailscaleUrl) ?: tailscaleUrl, allowCancel = true)
                 true
             }
             MENU_DIAGNOSE -> {
@@ -161,18 +166,21 @@ class MainActivity : AppCompatActivity() {
         android.net.Uri.parse(a).host == android.net.Uri.parse(b).host
 
     /**
-     * عند فشل العنوان المحفوظ يجرّب العنوان البديل مرة واحدة (المحلي ↔ Tailscale)
-     * قبل إظهار نافذة الخطأ، ثم يحفظ العنوان الذي نجح.
+     * عند فشل العنوان الحالي يجرّب العنوان التالي في السلسلة
+     * (Tailscale ← الرابط العام ← الشبكة المحلية) قبل إظهار نافذة الخطأ،
+     * ثم يحفظ العنوان الذي نجح.
      */
     private fun tryAlternate(currentUrl: String? = null): Boolean {
-        if (fallbackAttempts >= 2) return false
+        if (fallbackAttempts >= candidates.size) return false
         val current = currentUrl ?: webView.url?.toString() ?: return false
-        val alternate = when {
-            sameHost(current, defaultUrl) -> tailscaleUrl
-            sameHost(current, tailscaleUrl) -> defaultUrl
-            // عنوان محفوظ قديم (IP سابق مثلاً): جرّب عنوان Tailscale المعروف.
-            else -> tailscaleUrl
+        val index = candidates.indexOfFirst { sameHost(current, it) }
+        val alternate = if (index >= 0) {
+            candidates[(index + 1) % candidates.size]
+        } else {
+            // عنوان محفوظ قديم (IP سابق مثلاً): ابدأ من العنوان الأول في السلسلة.
+            candidates.first()
         }
+        if (sameHost(current, alternate)) return false
         fallbackAttempts++
         mainFrameFailed = false
         android.widget.Toast.makeText(
@@ -185,14 +193,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun failureMessage(status: Int? = null): String {
-        val attempted = webView.url ?: prefs.getString(KEY_URL, defaultUrl) ?: defaultUrl
+        val attempted = webView.url ?: prefs.getString(KEY_URL, tailscaleUrl) ?: tailscaleUrl
         val head = if (status != null) {
             "ردّ الخادم بالرمز $status."
         } else {
             "تعذّر الاتصال بالخادم بالعنوان الحالي وبالعنوان البديل."
         }
         return head +
-            "\n\nتأكد أن حاسوب المكتب يعمل، وأن Tailscale مفعّل على الهاتف إن كنت خارج شبكة المكتب." +
+            "\n\nتأكد أن حاسوب المكتب يعمل، وأن Tailscale مفعّل على الهاتف أو أن " +
+            "Tailscale Funnel مفعّل على حاسوب المكتب إن كنت خارج شبكة المكتب." +
             "\n\nالعنوان المُجرَّب:\n" + attempted
     }
 
@@ -200,7 +209,7 @@ class MainActivity : AppCompatActivity() {
     private fun diagnose() {
         android.widget.Toast.makeText(this, "جارٍ فحص الاتصال…", android.widget.Toast.LENGTH_SHORT).show()
         Thread {
-            val report = listOf(defaultUrl, tailscaleUrl).joinToString("\n\n") { url ->
+            val report = candidates.joinToString("\n\n") { url ->
                 val (ok, note) = probe(url)
                 (if (ok) "✅ " else "❌ ") + url + "\n" + note
             }
@@ -215,15 +224,15 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun probe(url: String): Pair<Boolean, String> {
+    private fun probe(url: String, timeoutMs: Int = 4000): Pair<Boolean, String> {
         var conn: java.net.HttpURLConnection? = null
         return try {
             val started = System.currentTimeMillis()
             val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
             conn = c
             c.requestMethod = "GET"
-            c.connectTimeout = 4000
-            c.readTimeout = 4000
+            c.connectTimeout = timeoutMs
+            c.readTimeout = timeoutMs
             c.instanceFollowRedirects = false
             val code = c.responseCode
             (code in 200..399) to ("HTTP $code · " + (System.currentTimeMillis() - started) + "ms")
@@ -232,6 +241,49 @@ class MainActivity : AppCompatActivity() {
         } finally {
             conn?.disconnect()
         }
+    }
+
+    /**
+     * يفحص كل العناوين بالتوازي (مع حفظ عنوان مخصص إن وُجد) ويحمّل أول عنوان
+     * يستجيب خلال مهلة قصيرة، بدل انتظار فشل العنوان الأول على شبكة أخرى.
+     */
+    private fun connectFastest() {
+        val saved = prefs.getString(KEY_URL, null)
+        val targets = if (saved != null && candidates.none { sameHost(it, saved) }) candidates + saved else candidates
+        android.widget.Toast.makeText(this, "جارٍ الاتصال بالخادم…", android.widget.Toast.LENGTH_SHORT).show()
+        Thread {
+            val pool = Executors.newFixedThreadPool(targets.size)
+            val completion = ExecutorCompletionService<Pair<String, Boolean>>(pool)
+            try {
+                for (url in targets) {
+                    completion.submit(Callable { url to probe(url, 2500).first })
+                }
+                val deadline = System.currentTimeMillis() + 3200
+                var chosen: String? = null
+                while (chosen == null && System.currentTimeMillis() < deadline) {
+                    val remaining = (deadline - System.currentTimeMillis()).coerceAtLeast(1)
+                    val future = completion.poll(remaining, TimeUnit.MILLISECONDS) ?: break
+                    val (url, ok) = future.get()
+                    if (ok) chosen = url
+                }
+                val target = chosen ?: saved ?: targets.first()
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    prefs.edit().putString(KEY_URL, target).apply()
+                    fallbackAttempts = 0
+                    load(target)
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        fallbackAttempts = 0
+                        load(saved ?: targets.first())
+                    }
+                }
+            } finally {
+                pool.shutdownNow()
+            }
+        }.start()
     }
 
     /** يحمّل عنواناً غير متاح عمداً للتأكد من أن الانتقال التلقائي يعمل على الهاتف. */

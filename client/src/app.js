@@ -416,7 +416,8 @@
         headers: headers,
         body: options.body === undefined ? undefined : JSON.stringify(options.body)
       }).then(function (response) {
-        if (response.status === 401) {
+        // 401 من /auth/login يعني بيانات دخول خاطئة، لا انتهاء جلسة.
+        if (response.status === 401 && path !== '/auth/login') {
           App.clearSession();
           if (location.pathname !== '/index.html' && location.pathname !== '/') {
             location.replace('/index.html');
@@ -874,14 +875,16 @@
     },
 
     /** عرض بانر الإصدار الجديد (يُستدعى أيضاً من نتيجة الجلسة المخزّنة). */
-    showUpdateBanner: function (latest, url) {
+    showUpdateBanner: function (latest, url, sha256) {
       if (document.getElementById('updateBanner')) return;
       var banner = document.createElement('div');
       banner.id = 'updateBanner';
       banner.className = 'update-banner';
+      var hash = sha256 ? ' <code class="update-sha" title="SHA-256">' + App.escape(sha256) + '</code>' : '';
       banner.innerHTML =
         '<span>يتوفر إصدار جديد: <strong>' + App.escape(latest) + '</strong></span>' +
         ' <a href="' + App.escape(url) + '" target="_blank" rel="noopener">تحميل</a>' +
+        hash +
         ' <button type="button" class="update-banner-close" aria-label="إغلاق">×</button>';
       document.body.appendChild(banner);
       banner.querySelector('.update-banner-close').addEventListener('click', function () { banner.remove(); });
@@ -898,16 +901,17 @@
       var cached = null;
       try { cached = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { cached = null; }
       if (cached) {
-        if (cached.latest && cached.latest !== cached.installed) App.showUpdateBanner(cached.latest, cached.url);
+        if (cached.latest && cached.latest !== cached.installed) App.showUpdateBanner(cached.latest, cached.url, cached.sha256);
         return;
       }
       var installed = '';
-      function remember(latest, url) {
+      function remember(latest, url, sha256) {
         try {
           sessionStorage.setItem(KEY, JSON.stringify({
             installed: installed,
             latest: latest || '',
-            url: url || ''
+            url: url || '',
+            sha256: sha256 || ''
           }));
         } catch (e) { /* التخزين قد يكون معطّلاً — نكتفي بفحص واحد لكل تحميل صفحة */ }
       }
@@ -920,7 +924,8 @@
         .then(function (release) {
           var latest = release && release.version ? String(release.version) : '';
           var url = (release && release.url) || 'https://github.com/aminoxuse-spec/amin-lab-genie/releases/latest';
-          remember(latest, url);
+          var sha256 = (release && release.sha256) || '';
+          remember(latest, url, sha256);
           if (!latest || !installed) return;
           function compareVersions(a, b) {
             var pa = String(a).split('.').map(function (x) { return parseInt(x, 10) || 0; });
@@ -933,7 +938,7 @@
             return 0;
           }
           if (compareVersions(latest, installed) <= 0) return;
-          App.showUpdateBanner(latest, url);
+          App.showUpdateBanner(latest, url, sha256);
         })
         .catch(function () { remember('', ''); /* صامت: لا اتصال أو GitHub محجوب */ });
     },

@@ -60,6 +60,15 @@ jobs:
         shell: cmd
         run: installer\build-setup.cmd
 
+      # تحقق من SHA-256 للمثبتين مقابل SHA256SUMS-<version>.txt
+      - name: Verify installer checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem installer\output\*.exe | ForEach-Object {
+            & "${{ github.workspace }}\scripts\verify-checksums.ps1" -Installer $_.FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
       # تحقق حقيقي: يشغّل الخادم من الشجرة المجهّزة ويتأكد من الصفحات و/‌api/health
       - name: Verify staged app runs
         shell: cmd
