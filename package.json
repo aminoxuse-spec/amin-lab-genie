@@ -13,7 +13,12 @@
   "scripts": {
     "prepare": "node scripts/setup-hooks.mjs",
     "start": "node server/dist/index.js",
-    "dev": "node --watch server/src/index.ts",
+    "dev": "node scripts/dev.mjs",
+    "dev:raw": "node --watch server/src/index.ts",
+    "dev:setup": "node scripts/dev.mjs --setup",
+    "dev:reset": "node scripts/dev.mjs --reset --yes",
+    "db:dev:up": "docker compose -f docker-compose.dev.yml up -d",
+    "db:dev:down": "docker compose -f docker-compose.dev.yml down",
     "build": "tsc -p server/tsconfig.json",
     "serve:dist": "node server/dist/index.js",
     "typecheck": "tsc -p tsconfig.json",
