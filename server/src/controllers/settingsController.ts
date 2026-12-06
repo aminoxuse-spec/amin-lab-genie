@@ -11,6 +11,7 @@ import { ensureInstallId, getInstitution, updateInstitution } from '../models/Se
 import { clearActivity, listActivity, logActivity } from '../models/Activity.ts';
 import { seed } from '../seed.ts';
 import { oneRow, run, transaction } from '../db.ts';
+import { currentTenantId } from '../tenant.ts';
 import { activateLicense, deactivateLicense, generateLicense, importLicense, isValidLicense, licenseStatus, listLicenses, revokeLicense } from '../utils/license.ts';
 import { logger } from '../utils/logger.ts';
 import { createBackup, listBackups } from '../utils/backup.ts';
@@ -47,7 +48,10 @@ export function info(req: Request, res: Response): void {
 /** عدّادات خفيفة للوحة التحكم (بدون تحميل المستخدمين والقاعات والشعار). */
 export function summary(_req: Request, res: Response): void {
   const teachers =
-    oneRow<{ total: number }>("SELECT COUNT(*) AS total FROM users WHERE role = 'teacher'")?.total ?? 0;
+    oneRow<{ total: number }>(
+      "SELECT COUNT(*) AS total FROM users WHERE tenant_id = ? AND role = 'teacher'",
+      currentTenantId(),
+    )?.total ?? 0;
   res.setHeader('Cache-Control', 'no-store');
   res.json({ counts: { users: countUsers(), rooms: countRooms(), teachers } });
 }
@@ -234,14 +238,15 @@ export function clearLog(req: Request, res: Response): void {
 
 /** إعادة بيانات العرض التجريبية: حذف بيانات العمل وإعادة زرع البيانات الأولية. */
 export function resetDemo(req: Request, res: Response): void {
+  const tenant = currentTenantId();
   transaction(() => {
-    run('DELETE FROM borrowing_items');
-    run('DELETE FROM borrowing_sessions');
-    run('DELETE FROM qc_checks');
-    run('DELETE FROM schedules');
-    run('DELETE FROM inventory');
-    run('DELETE FROM experiments');
-    run('DELETE FROM lab_rooms');
+    run('DELETE FROM borrowing_items WHERE tenant_id = ?', tenant);
+    run('DELETE FROM borrowing_sessions WHERE tenant_id = ?', tenant);
+    run('DELETE FROM qc_checks WHERE tenant_id = ?', tenant);
+    run('DELETE FROM schedules WHERE tenant_id = ?', tenant);
+    run('DELETE FROM inventory WHERE tenant_id = ?', tenant);
+    run('DELETE FROM experiments WHERE tenant_id = ?', tenant);
+    run('DELETE FROM lab_rooms WHERE tenant_id = ?', tenant);
   });
   seed();
   logActivity((req as AuthedRequest).currentUser, 'إعادة تهيئة البيانات', 'استعادة بيانات العرض التجريبية');
@@ -251,14 +256,15 @@ export function resetDemo(req: Request, res: Response): void {
 
 /** مسح كل بيانات العمل (بداية جديدة) — تبقی الحسابات والترخيص والهوية. */
 export function wipeData(req: Request, res: Response): void {
+  const tenant = currentTenantId();
   transaction(() => {
-    run('DELETE FROM borrowing_items');
-    run('DELETE FROM borrowing_sessions');
-    run('DELETE FROM qc_checks');
-    run('DELETE FROM schedules');
-    run('DELETE FROM inventory');
-    run('DELETE FROM experiments');
-    run('DELETE FROM lab_rooms');
+    run('DELETE FROM borrowing_items WHERE tenant_id = ?', tenant);
+    run('DELETE FROM borrowing_sessions WHERE tenant_id = ?', tenant);
+    run('DELETE FROM qc_checks WHERE tenant_id = ?', tenant);
+    run('DELETE FROM schedules WHERE tenant_id = ?', tenant);
+    run('DELETE FROM inventory WHERE tenant_id = ?', tenant);
+    run('DELETE FROM experiments WHERE tenant_id = ?', tenant);
+    run('DELETE FROM lab_rooms WHERE tenant_id = ?', tenant);
   });
   clearActivity();
   logActivity((req as AuthedRequest).currentUser, 'مسح كل البيانات', 'بداية جديدة');

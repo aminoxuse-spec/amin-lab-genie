@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { allRows, run, transaction } from '../db.ts';
+import { currentTenantId } from '../tenant.ts';
 
 /** مفاتيح إعدادات المؤسسة والعلامة البصرية. */
 export const INSTITUTION_KEYS = {
@@ -43,18 +44,23 @@ export type Institution = {
 };
 
 export function allSettings(): Record<string, string> {
-  const rows = allRows<{ key: string; value: string | null }>('SELECT key, value FROM app_settings');
+  const rows = allRows<{ key: string; value: string | null }>(
+    'SELECT key, value FROM app_settings WHERE tenant_id = ?',
+    currentTenantId(),
+  );
   const map: Record<string, string> = {};
   for (const row of rows) map[row.key] = row.value ?? '';
   return map;
 }
 
 export function setSettings(entries: Record<string, string>): void {
+  const tenant = currentTenantId();
   transaction(() => {
     for (const [key, value] of Object.entries(entries)) {
       run(
-        `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+        `INSERT INTO app_settings (tenant_id, key, value, updated_at) VALUES (?, ?, ?, datetime('now'))
+         ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+        tenant,
         key,
         value,
       );
