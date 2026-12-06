@@ -19,7 +19,7 @@ android {
         applicationId = "com.aminlab.teachers"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
+        versionCode = 7
         versionName = "1.5.5"
     }
 

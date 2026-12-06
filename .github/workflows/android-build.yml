@@ -49,11 +49,11 @@ jobs:
           mkdir -p android/keystore
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/keystore/release.keystore
           cat > android/keystore.properties <<EOF
-          storeFile=keystore/release.keystore
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          keyPassword=$ANDROID_KEY_PASSWORD
-          EOF
+storeFile=keystore/release.keystore
+storePassword=$ANDROID_KEYSTORE_PASSWORD
+keyAlias=$ANDROID_KEY_ALIAS
+keyPassword=$ANDROID_KEY_PASSWORD
+EOF
 
       - name: Build release APK
         working-directory: android
@@ -63,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' android/app/build.gradle.kts)
-          cp android/app/build/outputs/apk/release/app-release.apk "installer/output/Amin-Lab-Genie-${VERSION}.apk" 2>/dev/null || cp android/app/build/outputs/apk/release/app-release.apk "Amin-Lab-Genie-${VERSION}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "Amin-Lab-Genie-${VERSION}.apk"
           ls -lh "Amin-Lab-Genie-${VERSION}.apk"
 
       - name: Attach APK to release
