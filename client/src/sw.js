@@ -1,5 +1,5 @@
 /* Amin-Lab -Pro🔬 — Service Worker */
-const CACHE = 'amin-lab-genie-v69';
+const CACHE = 'amin-lab-genie-v70';
 const SHELL = [
   '/index.html',
   '/dashboard.html',

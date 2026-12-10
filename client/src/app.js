@@ -11,7 +11,10 @@
   // تطبيق المظهر واللغة قبل رسم الصفحة (تفادي الوميض)
   try {
     document.documentElement.setAttribute('data-theme', localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light');
-    document.documentElement.lang = localStorage.getItem(LANG_KEY) || 'ar';
+    var initialLang = localStorage.getItem(LANG_KEY) || 'ar';
+    document.documentElement.lang = initialLang;
+    // العربية من اليمين، والفرنسية والإنجليزية من اليسار
+    document.documentElement.dir = initialLang === 'ar' ? 'rtl' : 'ltr';
   } catch (error) {
     document.documentElement.setAttribute('data-theme', 'light');
   }
@@ -733,6 +736,8 @@
       } catch (error) {
         // تجاهل
       }
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
       // إعادة تحميل الصفحة يضمن ترجمة كل المحتوى دون بقايا نص قديم
       location.reload();
     },
@@ -865,7 +870,9 @@
       contentStarted = true;
       App.translateContent(document.body);
       var title = (document.title || '').trim();
-      if (title && dict[title]) document.title = dict[title];
+      // العنوان قد يحمل لاحقة ثابتة (— Amin-Lab)، لذا نترجمه بالنمط نفسه لا بالمطابقة التامة.
+      var translatedTitle = translateString(title, dict);
+      if (translatedTitle) document.title = translatedTitle;
       if (typeof MutationObserver === 'undefined') return;
       contentObserver = new MutationObserver(function (records) {
         if (!contentDictionary()) return;
