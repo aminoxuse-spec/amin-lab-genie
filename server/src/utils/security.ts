@@ -7,6 +7,8 @@ export type TokenPayload = {
   sub: number;
   username: string;
   role: UserRole;
+  /** معرّف المؤسسة — يُستخرج منه سياق العزل، ولا يُقرأ من الطلب. */
+  tenant: string;
   exp: number;
 };
 
@@ -35,13 +37,14 @@ function sign(data: string): string {
 
 /** توقيع رمز جلسة بسيط (HMAC-SHA256) — قابل للتحقق بدون قاعدة بيانات. */
 export function signToken(
-  user: { id: number; username: string; role: UserRole },
+  user: { id: number; username: string; role: UserRole; tenant: string },
   ttlSeconds: number = SESSION_TTL_SECONDS,
 ): string {
   const payload: TokenPayload = {
     sub: user.id,
     username: user.username,
     role: user.role,
+    tenant: user.tenant,
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const body = base64url(JSON.stringify(payload));
@@ -60,6 +63,7 @@ export function verifyToken(token: string | undefined | null): TokenPayload | nu
     if (!payload || typeof payload.sub !== 'number' || typeof payload.exp !== 'number') return null;
     if (payload.exp * 1000 < Date.now()) return null;
     if (payload.role !== 'admin' && payload.role !== 'teacher') return null;
+    if (typeof payload.tenant !== 'string' || payload.tenant.length === 0) return null;
     return payload;
   } catch {
     return null;

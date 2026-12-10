@@ -11,6 +11,8 @@ router.post(
   validateBody({
     username: { type: 'string', required: true, minLength: 3, maxLength: 40 },
     password: { type: 'string', required: true, minLength: 6, maxLength: 120 },
+    // اختياري: slug المؤسسة. غيابه يعني المؤسسة الافتراضية.
+    institution: { type: 'string', maxLength: 60, allowEmpty: true },
   }),
   loginRateLimit(),
   controller.login,

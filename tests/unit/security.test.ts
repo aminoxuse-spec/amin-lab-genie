@@ -22,21 +22,22 @@ test('verifyPassword يرفض تجزئة بصيغة غير معروفة', () => 
 });
 
 test('signToken / verifyToken دورة صحيحة', () => {
-  const token = signToken({ id: 7, username: 'teacher', role: 'teacher' });
+  const token = signToken({ id: 7, username: 'teacher', role: 'teacher', tenant: 'tenant-a' });
   const payload = verifyToken(token);
   assert.ok(payload);
   assert.equal(payload?.sub, 7);
   assert.equal(payload?.role, 'teacher');
   assert.equal(payload?.username, 'teacher');
+  assert.equal(payload?.tenant, 'tenant-a');
 });
 
 test('verifyToken يرفض التوقيع المعدّل والرمز المنتهي', () => {
-  const token = signToken({ id: 1, username: 'admin', role: 'admin' });
+  const token = signToken({ id: 1, username: 'admin', role: 'admin', tenant: 'tenant-a' });
   const [body] = token.split('.');
   assert.equal(verifyToken(`${body}.tampered`), null);
   assert.equal(verifyToken('not-a-token'), null);
   assert.equal(verifyToken(''), null);
 
-  const expired = signToken({ id: 1, username: 'admin', role: 'admin' }, -10);
+  const expired = signToken({ id: 1, username: 'admin', role: 'admin', tenant: 'tenant-a' }, -10);
   assert.equal(verifyToken(expired), null);
 });

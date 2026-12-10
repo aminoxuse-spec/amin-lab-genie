@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DB_PATH } from './config.ts';
+import { DEFAULT_TENANT_ID, DEFAULT_TENANT_SLUG } from './tenant.ts';
 import { logger } from './utils/logger.ts';
 
 mkdirSync(dirname(DB_PATH), { recursive: true });
@@ -199,14 +200,84 @@ db.exec(`
 `);
 db.exec('CREATE INDEX IF NOT EXISTS idx_aliases_item ON item_aliases(inventory_id)');
 
-// إعدادات التطبيق (مؤسسة، شعار، توقيعات)
-db.exec(`
+// إعدادات التطبيق (مؤسسة، شعار، توقيعات) — مفتاح مركّب مع المؤسسة
+ db.exec(`
   CREATE TABLE IF NOT EXISTS app_settings (
-    key TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL,
+    key TEXT NOT NULL,
     value TEXT,
-    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (tenant_id, key)
   );
 `);
+
+// --- تعدد المؤسسات (المرحلة 2) ---
+// جدول المؤسسات، والمؤسسة الافتراضية التي تُنسب إليها كل البيانات الحالية.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS institutions (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    plan TEXT NOT NULL DEFAULT 'trial',
+    disabled_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
+db.prepare(
+  "INSERT INTO institutions (id, name, slug, plan) VALUES (?, ?, ?, 'trial') ON CONFLICT(id) DO NOTHING",
+).run(DEFAULT_TENANT_ID, 'المؤسسة الافتراضية', DEFAULT_TENANT_SLUG);
+
+// ترقية قاعدة قديمة: app_settings بمفتاح واحد → مفتاح (مؤسسة، مفتاح).
+const settingColumns = allRows<{ name: string }>('PRAGMA table_info(app_settings)');
+if (!settingColumns.some((column) => column.name === 'tenant_id')) {
+  db.exec('BEGIN');
+  try {
+    db.exec(`
+      CREATE TABLE app_settings_tenant (
+        tenant_id TEXT NOT NULL,
+        key TEXT NOT NULL,
+        value TEXT,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (tenant_id, key)
+      )
+    `);
+    db.exec(`
+      INSERT INTO app_settings_tenant (tenant_id, key, value, updated_at)
+      SELECT '${DEFAULT_TENANT_ID}', key, value, updated_at FROM app_settings
+    `);
+    db.exec('DROP TABLE app_settings');
+    db.exec('ALTER TABLE app_settings_tenant RENAME TO app_settings');
+    db.exec('COMMIT');
+    logger.info('ترقية المخطط: تعدد المؤسسات في app_settings');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+// كل جدول بيانات يحمل مؤسسته؛ الصفوف القائمة تُنسب للمؤسسة الافتراضية.
+const TENANT_TABLES = [
+  'users',
+  'lab_rooms',
+  'inventory',
+  'borrowing_sessions',
+  'borrowing_items',
+  'material_requests',
+  'material_request_items',
+  'schedules',
+  'qc_checks',
+  'experiments',
+  'stock_movements',
+  'activity_log',
+  'item_aliases',
+];
+for (const table of TENANT_TABLES) {
+  ensureColumn(table, 'tenant_id', `TEXT NOT NULL DEFAULT '${DEFAULT_TENANT_ID}'`);
+  ensureIndex(`CREATE INDEX IF NOT EXISTS idx_${table}_tenant ON ${table}(tenant_id)`);
+}
+ensureIndex('CREATE INDEX IF NOT EXISTS idx_inventory_tenant_category ON inventory(tenant_id, category, deleted_at)');
+ensureIndex('CREATE INDEX IF NOT EXISTS idx_users_tenant_role ON users(tenant_id, role)');
+ensureIndex('CREATE INDEX IF NOT EXISTS idx_stock_movements_tenant_date ON stock_movements(tenant_id, movement_date)');
 
 ensureColumn('borrowing_sessions', 'level', 'TEXT');
 ensureColumn('borrowing_sessions', 'due_date', 'TEXT');

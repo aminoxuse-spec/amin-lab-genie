@@ -1,4 +1,5 @@
 import { allRows, db, oneRow, run } from '../db.ts';
+import { currentTenantId } from '../tenant.ts';
 
 export type InventoryCategory = 'apparatus' | 'glassware' | 'chemical';
 export type DangerLevel = 'low' | 'medium' | 'high';
@@ -56,7 +57,7 @@ function cleanOwnerNo(value: string | null | undefined, fallback: string | null 
 const COLUMNS =
   'id, code, name, category, quantity, available_quantity, unit, location, min_quantity, expiry_date, ' +
   'formula, name_ar, danger_level, supplier, invoice_no, owner_no, purchase_date, cost, deleted_at, created_at, ' +
-  '(SELECT GROUP_CONCAT(alias, \'|\') FROM item_aliases a WHERE a.inventory_id = inventory.id) AS aliases_text';
+  "(SELECT GROUP_CONCAT(alias, '|') FROM item_aliases a WHERE a.inventory_id = inventory.id AND a.tenant_id = inventory.tenant_id) AS aliases_text";
 
 export function listInventory(filters: {
   q?: string;
@@ -64,8 +65,8 @@ export function listInventory(filters: {
   lowStock?: boolean;
   trash?: boolean;
 } = {}): InventoryItem[] {
-  const where: string[] = [];
-  const params: (string | number)[] = [];
+  const where: string[] = ['tenant_id = ?'];
+  const params: (string | number)[] = [currentTenantId()];
 
   // الافتراضي: الأصناف النشطة فقط (غير المحذوفة)
   where.push(filters.trash ? 'deleted_at IS NOT NULL' : 'deleted_at IS NULL');
@@ -88,21 +89,30 @@ export function listInventory(filters: {
 }
 
 export function getInventory(id: number): InventoryItem | undefined {
-  return oneRow<InventoryItem>(`SELECT ${COLUMNS} FROM inventory WHERE id = ?`, id);
+  return oneRow<InventoryItem>(
+    `SELECT ${COLUMNS} FROM inventory WHERE id = ? AND tenant_id = ?`,
+    id,
+    currentTenantId(),
+  );
 }
 
 export function findByCode(code: string): InventoryItem | undefined {
-  return oneRow<InventoryItem>(`SELECT ${COLUMNS} FROM inventory WHERE code = ?`, code.trim());
+  return oneRow<InventoryItem>(
+    `SELECT ${COLUMNS} FROM inventory WHERE code = ? AND tenant_id = ?`,
+    code.trim(),
+    currentTenantId(),
+  );
 }
 
-/** صنف نشط يحمل نفس رقم الجرد الخاص (لمنع التكرار). */
+/** صنف نشط يحمل نفس رقم الجرد الخاص (لمنع التكرار داخل المؤسسة). */
 export function findByOwnerNo(ownerNo: string, excludeId = 0): InventoryItem | undefined {
   const clean = String(ownerNo ?? '').trim();
   if (!clean) return undefined;
   return oneRow<InventoryItem>(
     `SELECT ${COLUMNS} FROM inventory
-     WHERE deleted_at IS NULL AND id != ? AND owner_no = ? COLLATE NOCASE
+     WHERE tenant_id = ? AND deleted_at IS NULL AND id != ? AND owner_no = ? COLLATE NOCASE
      LIMIT 1`,
+    currentTenantId(),
     excludeId,
     clean,
   );
@@ -110,9 +120,10 @@ export function findByOwnerNo(ownerNo: string, excludeId = 0): InventoryItem | u
 
 export function createInventory(input: InventoryInput): InventoryItem {
   const { lastInsertRowid } = run(
-    `INSERT INTO inventory (code, name, category, quantity, available_quantity, unit, location, min_quantity, expiry_date,
+    `INSERT INTO inventory (tenant_id, code, name, category, quantity, available_quantity, unit, location, min_quantity, expiry_date,
        formula, name_ar, danger_level, supplier, invoice_no, owner_no, purchase_date, cost)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    currentTenantId(),
     input.code.trim(),
     input.name.trim(),
     input.category,
@@ -145,7 +156,8 @@ export function updateInventory(id: number, input: Partial<InventoryInput>): Inv
   run(
     `UPDATE inventory SET code = ?, name = ?, category = ?, quantity = ?, available_quantity = ?,
        unit = ?, location = ?, min_quantity = ?, expiry_date = ?,
-       formula = ?, name_ar = ?, danger_level = ?, supplier = ?, invoice_no = ?, owner_no = ?, purchase_date = ?, cost = ? WHERE id = ?`,
+       formula = ?, name_ar = ?, danger_level = ?, supplier = ?, invoice_no = ?, owner_no = ?, purchase_date = ?, cost = ?
+     WHERE id = ? AND tenant_id = ?`,
     input.code ?? current.code,
     input.name ?? current.name,
     input.category ?? current.category,
@@ -164,34 +176,43 @@ export function updateInventory(id: number, input: Partial<InventoryInput>): Inv
     input.purchase_date === undefined ? current.purchase_date : input.purchase_date,
     input.cost === undefined ? current.cost : input.cost,
     id,
+    currentTenantId(),
   );
   return getInventory(id);
 }
 
 /** حذف ناعم: ينقل الصنف إلى سلة المحذوفات ويبقى قابلاً للاسترجاع. */
 export function deleteInventory(id: number): boolean {
-  return run(
-    "UPDATE inventory SET deleted_at = datetime('now') WHERE id = ? AND deleted_at IS NULL",
-    id,
-  ).changes > 0;
+  return (
+    run(
+      "UPDATE inventory SET deleted_at = datetime('now') WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL",
+      id,
+      currentTenantId(),
+    ).changes > 0
+  );
 }
 
 /** استرجاع صنف من سلة المحذوفات. */
 export function restoreInventory(id: number): InventoryItem | undefined {
-  const { changes } = run('UPDATE inventory SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL', id);
+  const { changes } = run(
+    'UPDATE inventory SET deleted_at = NULL WHERE id = ? AND tenant_id = ? AND deleted_at IS NOT NULL',
+    id,
+    currentTenantId(),
+  );
   return changes > 0 ? getInventory(id) : undefined;
 }
 
 /** حذف نهائي (لا يمكن التراجع). */
 export function purgeInventory(id: number): boolean {
-  return run('DELETE FROM inventory WHERE id = ?', id).changes > 0;
+  return run('DELETE FROM inventory WHERE id = ? AND tenant_id = ?', id, currentTenantId()).changes > 0;
 }
 
 /** عدد الأصناف النشطة لكل فئة — استعلام خفيف لشارات القائمة ولوحة التحكم. */
 export function inventoryCategoryCounts(): Record<InventoryCategory, number> {
   const counts: Record<InventoryCategory, number> = { apparatus: 0, glassware: 0, chemical: 0 };
   const rows = allRows<{ category: InventoryCategory; total: number }>(
-    'SELECT category, COUNT(*) AS total FROM inventory WHERE deleted_at IS NULL GROUP BY category',
+    'SELECT category, COUNT(*) AS total FROM inventory WHERE tenant_id = ? AND deleted_at IS NULL GROUP BY category',
+    currentTenantId(),
   );
   for (const row of rows) {
     if (row.category in counts) counts[row.category] = row.total;
@@ -200,24 +221,29 @@ export function inventoryCategoryCounts(): Record<InventoryCategory, number> {
 }
 
 export function countDeleted(): number {
-  const row = oneRow<{ total: number }>('SELECT COUNT(*) AS total FROM inventory WHERE deleted_at IS NOT NULL');
+  const row = oneRow<{ total: number }>(
+    'SELECT COUNT(*) AS total FROM inventory WHERE tenant_id = ? AND deleted_at IS NOT NULL',
+    currentTenantId(),
+  );
   return row?.total ?? 0;
 }
 
 /** تعديل المتوفر بعد الإعارة (delta سالب) أو الإرجاع (delta موجب). */
 export function adjustAvailable(id: number, delta: number): void {
   run(
-    'UPDATE inventory SET available_quantity = MAX(0, MIN(quantity, available_quantity + ?)) WHERE id = ?',
+    'UPDATE inventory SET available_quantity = MAX(0, MIN(quantity, available_quantity + ?)) WHERE id = ? AND tenant_id = ?',
     delta,
     id,
+    currentTenantId(),
   );
 }
 
 export function setAvailable(id: number, available: number): void {
   run(
-    'UPDATE inventory SET available_quantity = MAX(0, MIN(quantity, ?)) WHERE id = ?',
+    'UPDATE inventory SET available_quantity = MAX(0, MIN(quantity, ?)) WHERE id = ? AND tenant_id = ?',
     available,
     id,
+    currentTenantId(),
   );
 }
 
@@ -228,27 +254,35 @@ export function setAvailable(id: number, available: number): void {
 export function lowStockItems(): InventoryItem[] {
   return allRows<InventoryItem>(
     `SELECT ${COLUMNS} FROM inventory
-     WHERE deleted_at IS NULL AND min_quantity > 0 AND available_quantity <= min_quantity
+     WHERE tenant_id = ? AND deleted_at IS NULL AND min_quantity > 0 AND available_quantity <= min_quantity
      ORDER BY available_quantity ASC`,
+    currentTenantId(),
   );
 }
 
 /** مرادفات الصنف كما ترد في تقارير الإعارة. */
 export function getAliases(inventoryId: number): string[] {
   return allRows<{ alias: string }>(
-    'SELECT alias FROM item_aliases WHERE inventory_id = ? ORDER BY alias',
+    'SELECT alias FROM item_aliases WHERE inventory_id = ? AND tenant_id = ? ORDER BY alias',
     inventoryId,
+    currentTenantId(),
   ).map((row) => row.alias);
 }
 
 /** استبدال مرادفات الصنف بقائمة جديدة (ينظّف الفراغات ويكرّر الحذف). */
 export function setAliases(inventoryId: number, aliases: string[]): string[] {
   const cleaned = [...new Set(aliases.map((alias) => alias.trim()).filter(Boolean))].slice(0, 40);
+  const tenant = currentTenantId();
   db.exec('BEGIN');
   try {
-    run('DELETE FROM item_aliases WHERE inventory_id = ?', inventoryId);
+    run('DELETE FROM item_aliases WHERE inventory_id = ? AND tenant_id = ?', inventoryId, tenant);
     for (const alias of cleaned) {
-      run('INSERT OR IGNORE INTO item_aliases (inventory_id, alias) VALUES (?, ?)', inventoryId, alias.slice(0, 80));
+      run(
+        'INSERT OR IGNORE INTO item_aliases (tenant_id, inventory_id, alias) VALUES (?, ?, ?)',
+        tenant,
+        inventoryId,
+        alias.slice(0, 80),
+      );
     }
     db.exec('COMMIT');
   } catch (error) {
@@ -262,16 +296,18 @@ export function setAliases(inventoryId: number, aliases: string[]): string[] {
 export function outOfStockItems(): InventoryItem[] {
   return allRows<InventoryItem>(
     `SELECT ${COLUMNS} FROM inventory
-     WHERE deleted_at IS NULL AND available_quantity <= 0
+     WHERE tenant_id = ? AND deleted_at IS NULL AND available_quantity <= 0
      ORDER BY quantity ASC, name ASC`,
+    currentTenantId(),
   );
 }
 
 export function expiringItems(withinDays = 30): InventoryItem[] {
   return allRows<InventoryItem>(
     `SELECT ${COLUMNS} FROM inventory
-     WHERE deleted_at IS NULL AND expiry_date IS NOT NULL AND date(expiry_date) <= date('now', ?)
+     WHERE tenant_id = ? AND deleted_at IS NULL AND expiry_date IS NOT NULL AND date(expiry_date) <= date('now', ?)
      ORDER BY expiry_date ASC`,
+    currentTenantId(),
     `+${withinDays} days`,
   );
 }
@@ -285,7 +321,8 @@ export function inventorySummary(): {
   deleted: number;
 } {
   const row = oneRow<{ total: number; units: number }>(
-    'SELECT COUNT(*) AS total, COALESCE(SUM(quantity), 0) AS units FROM inventory WHERE deleted_at IS NULL',
+    'SELECT COUNT(*) AS total, COALESCE(SUM(quantity), 0) AS units FROM inventory WHERE tenant_id = ? AND deleted_at IS NULL',
+    currentTenantId(),
   );
   return {
     total: row?.total ?? 0,

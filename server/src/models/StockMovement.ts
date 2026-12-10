@@ -1,4 +1,5 @@
 import { allRows, oneRow, run, transaction } from '../db.ts';
+import { currentTenantId } from '../tenant.ts';
 import { getInventory, type InventoryItem } from './Inventory.ts';
 
 export type StockMovementType = 'in' | 'consume' | 'damage' | 'adjust';
@@ -26,8 +27,8 @@ export type StockMovementRow = StockMovement & {
 export type MovementUser = { id?: number; username?: string } | undefined;
 
 export function listStockMovements(filters: { type?: StockMovementType; q?: string; limit?: number } = {}): StockMovementRow[] {
-  const where: string[] = [];
-  const params: (string | number)[] = [];
+  const where: string[] = ['m.tenant_id = ?'];
+  const params: (string | number)[] = [currentTenantId()];
   if (filters.type) {
     where.push('m.type = ?');
     params.push(filters.type);
@@ -40,7 +41,7 @@ export function listStockMovements(filters: { type?: StockMovementType; q?: stri
   const limit = Math.min(Math.max(Number(filters.limit) || 200, 1), 1000);
   return allRows<StockMovementRow>(
     `SELECT m.*, i.name AS item_name, i.code AS item_code, i.unit AS unit, i.category AS category
-     FROM stock_movements m JOIN inventory i ON i.id = m.item_id
+     FROM stock_movements m JOIN inventory i ON i.id = m.item_id AND i.tenant_id = m.tenant_id
      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
      ORDER BY date(m.movement_date) DESC, m.id DESC
      LIMIT ${limit}`,
@@ -59,8 +60,9 @@ function insertMovement(input: {
 }): number {
   const date = (input.movementDate || '').trim() || new Date().toISOString().slice(0, 10);
   const { lastInsertRowid } = run(
-    `INSERT INTO stock_movements (item_id, type, quantity, balance_after, reason, movement_date, user_id, username)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO stock_movements (tenant_id, item_id, type, quantity, balance_after, reason, movement_date, user_id, username)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    currentTenantId(),
     input.itemId,
     input.type,
     input.delta,
@@ -130,7 +132,13 @@ export function createStockMovement(input: {
 
   let movementId = 0;
   transaction(() => {
-    run('UPDATE inventory SET quantity = ?, available_quantity = ? WHERE id = ?', nextQuantity, nextAvailable, item.id);
+    run(
+      'UPDATE inventory SET quantity = ?, available_quantity = ? WHERE id = ? AND tenant_id = ?',
+      nextQuantity,
+      nextAvailable,
+      item.id,
+      currentTenantId(),
+    );
     movementId = insertMovement({
       itemId: item.id,
       type: input.type,
@@ -144,8 +152,10 @@ export function createStockMovement(input: {
 
   const movement = oneRow<StockMovementRow>(
     `SELECT m.*, i.name AS item_name, i.code AS item_code, i.unit AS unit, i.category AS category
-     FROM stock_movements m JOIN inventory i ON i.id = m.item_id WHERE m.id = ?`,
+     FROM stock_movements m JOIN inventory i ON i.id = m.item_id AND i.tenant_id = m.tenant_id
+     WHERE m.id = ? AND m.tenant_id = ?`,
     movementId,
+    currentTenantId(),
   ) as StockMovementRow;
   return { movement, item: getInventory(item.id) as InventoryItem };
 }
