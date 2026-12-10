@@ -33,7 +33,7 @@ export function seed(): void {
     createUser({
       username: 'admin',
       full_name: 'حجاج اول محمد الامين',
-      role: 'admin',
+      role: 'lab_manager',
       password_hash: hashPassword(adminPassword),
     });
     createUser({

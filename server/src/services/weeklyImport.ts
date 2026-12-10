@@ -1,4 +1,5 @@
 import { allRows, db, oneRow, run, transaction } from '../db.ts';
+import { currentTenantId } from '../tenant.ts';
 import {
   fallbackAliases,
   levelOf,
@@ -132,7 +133,7 @@ function dayOfWeek(isoDate: string): number {
 }
 
 /** تخطيط الاستيراد: قراءة فقط، يصلح للمعاينة قبل التطبيق. */
-export function planWeeklyImport(text: string, reportNo: string): ImportPlan {
+export function planWeeklyImport(text: string, reportNo: string, tenantId: string = currentTenantId()): ImportPlan {
   const table = parseTable(text);
   const skipped: ImportPlan['skipped'] = [];
   if (!table.length) return { sessions: [], skipped: [{ date: '', teacher: '', reason: 'لا يوجد نص' }], unresolvedItems: [] };
@@ -145,11 +146,12 @@ export function planWeeklyImport(text: string, reportNo: string): ImportPlan {
   const body = looksLikeHeader ? table.slice(1) : table;
 
   const teachers = allRows<{ id: number; full_name: string; specialty: string | null }>(
-    "SELECT id, full_name, specialty FROM users WHERE role = 'teacher'",
+    "SELECT id, full_name, specialty FROM users WHERE tenant_id = ? AND role = 'teacher'",
+    tenantId,
   );
-  const rooms = allRows<{ id: number; name: string }>('SELECT id, name FROM lab_rooms');
-  const storedAliases = loadAliases(db);
-  const aliases: AliasEntry[] = storedAliases.length ? storedAliases : fallbackAliases(db).aliases;
+  const rooms = allRows<{ id: number; name: string }>('SELECT id, name FROM lab_rooms WHERE tenant_id = ?', tenantId);
+  const storedAliases = loadAliases(db, tenantId);
+  const aliases: AliasEntry[] = storedAliases.length ? storedAliases : fallbackAliases(db, tenantId).aliases;
 
   const sessions: PlannedSession[] = [];
   const unresolvedItems: string[] = [];
@@ -180,8 +182,9 @@ export function planWeeklyImport(text: string, reportNo: string): ImportPlan {
     if (!className) {
       const slot = oneRow<{ class_name: string }>(
         `SELECT class_name FROM schedules
-         WHERE teacher_id = ? AND day_of_week = ? AND start_time = ?
+         WHERE tenant_id = ? AND teacher_id = ? AND day_of_week = ? AND start_time = ?
          ORDER BY class_name LIMIT 1`,
+        tenantId,
         teacher.id,
         dayOfWeek(date),
         start,
@@ -203,12 +206,13 @@ export function planWeeklyImport(text: string, reportNo: string): ImportPlan {
       roomId = rooms.find((room) => wanted.test(room.name))?.id ?? rooms[0]?.id ?? null;
     }
 
-    const { lines, unresolved } = resolveEquipment(equipment, aliases, db);
+    const { lines, unresolved } = resolveEquipment(equipment, aliases, db, tenantId);
     unresolvedItems.push(...unresolved);
 
     const duplicate = Boolean(
       oneRow<{ id: number }>(
-        'SELECT id FROM borrowing_sessions WHERE teacher_id = ? AND session_date = ? AND start_time = ? LIMIT 1',
+        'SELECT id FROM borrowing_sessions WHERE tenant_id = ? AND teacher_id = ? AND session_date = ? AND start_time = ? LIMIT 1',
+        tenantId,
         teacher.id,
         date,
         start,
@@ -236,7 +240,7 @@ export function planWeeklyImport(text: string, reportNo: string): ImportPlan {
 }
 
 /** تطبيق الاستيراد: يضيف الجلسات غير المكرّرة وسطور أصنافها. */
-export function applyWeeklyImport(plan: ImportPlan, reportNo: string): ImportResult {
+export function applyWeeklyImport(plan: ImportPlan, reportNo: string, tenantId: string = currentTenantId()): ImportResult {
   let inserted = 0;
   let lines = 0;
 
@@ -244,7 +248,8 @@ export function applyWeeklyImport(plan: ImportPlan, reportNo: string): ImportRes
     for (const session of plan.sessions) {
       if (session.duplicate) continue;
       const exists = oneRow<{ id: number }>(
-        'SELECT id FROM borrowing_sessions WHERE teacher_id = ? AND session_date = ? AND start_time = ? LIMIT 1',
+        'SELECT id FROM borrowing_sessions WHERE tenant_id = ? AND teacher_id = ? AND session_date = ? AND start_time = ? LIMIT 1',
+        tenantId,
         session.teacherId,
         session.date,
         session.start,
@@ -254,8 +259,9 @@ export function applyWeeklyImport(plan: ImportPlan, reportNo: string): ImportRes
       const notes = `${reportNo ? `[تقرير ${reportNo}] ` : ''}${session.equipment}`.slice(0, 900);
       const { lastInsertRowid } = run(
         `INSERT INTO borrowing_sessions
-           (teacher_id, room_id, level, class_name, subject, session_date, start_time, end_time, status, notes, report_no)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'returned', ?, ?)`,
+           (tenant_id, teacher_id, room_id, level, class_name, subject, session_date, start_time, end_time, status, notes, report_no)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'returned', ?, ?)`,
+        tenantId,
         session.teacherId,
         session.roomId,
         session.level,

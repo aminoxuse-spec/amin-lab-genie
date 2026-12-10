@@ -15,6 +15,7 @@ import { createRoom, deleteRoom, listRooms, updateRoom } from '../models/LabRoom
 import type { AuthedRequest } from '../middleware/auth.ts';
 import { HttpError, parseId } from '../middleware/validation.ts';
 import { logActivity } from '../models/Activity.ts';
+import { isAdminRole } from '../utils/security.ts';
 import { logger } from '../utils/logger.ts';
 
 function scheduleStatus(value: unknown): 'scheduled' | 'done' | 'cancelled' | undefined {
@@ -55,7 +56,7 @@ export function create(req: Request, res: Response): void {
     throw new HttpError(400, 'وقت البداية يجب أن يسبق وقت النهاية');
   }
   const roomId = body.room_id ? Number(body.room_id) : null;
-  const teacherId = currentUser.role === 'admin' && body.teacher_id ? body.teacher_id : currentUser.id;
+  const teacherId = isAdminRole(currentUser.role) && body.teacher_id ? body.teacher_id : currentUser.id;
   if (findTeacherConflict(teacherId, Number(body.day_of_week), body.start_time, body.end_time)) {
     throw new HttpError(409, 'الأستاذ لديه حصة أخرى في نفس التوقيت');
   }
@@ -93,14 +94,14 @@ export function update(req: Request, res: Response): void {
   };
   const currentUser = (req as AuthedRequest).currentUser;
   if (!currentUser) throw new HttpError(401, 'يجب تسجيل الدخول');
-  if (currentUser.role !== 'admin' && existing.teacher_id !== currentUser.id) {
+  if (!isAdminRole(currentUser.role) && existing.teacher_id !== currentUser.id) {
     throw new HttpError(403, 'لا يمكنك تعديل حصة أستاذ آخر');
   }
   if (body.start_time >= body.end_time) {
     throw new HttpError(400, 'وقت البداية يجب أن يسبق وقت النهاية');
   }
   const roomId = body.room_id ? Number(body.room_id) : null;
-  const teacherId = currentUser.role === 'admin' && body.teacher_id ? Number(body.teacher_id) : existing.teacher_id;
+  const teacherId = isAdminRole(currentUser.role) && body.teacher_id ? Number(body.teacher_id) : existing.teacher_id;
   const timeChanged =
     Number(body.day_of_week) !== existing.day_of_week ||
     body.start_time !== existing.start_time ||
@@ -121,7 +122,7 @@ export function update(req: Request, res: Response): void {
     day_of_week: Number(body.day_of_week),
     start_time: body.start_time,
     end_time: body.end_time,
-    teacher_id: currentUser.role === 'admin' && body.teacher_id ? Number(body.teacher_id) : undefined,
+    teacher_id: isAdminRole(currentUser.role) && body.teacher_id ? Number(body.teacher_id) : undefined,
     status: scheduleStatus(body.status),
   });
   res.json({ schedule: scheduleById(id) });
@@ -129,6 +130,15 @@ export function update(req: Request, res: Response): void {
 
 export function remove(req: Request, res: Response): void {
   const id = parseId(req.params.id);
+  const existing = getSchedule(id);
+  if (!existing) {
+    res.status(404).json({ error: 'الحصة غير موجودة' });
+    return;
+  }
+  const currentUser = (req as AuthedRequest).currentUser;
+  if (!currentUser || (!isAdminRole(currentUser.role) && existing.teacher_id !== currentUser.id)) {
+    throw new HttpError(403, 'لا يمكنك حذف حصة أستاذ آخر');
+  }
   if (!deleteSchedule(id)) {
     res.status(404).json({ error: 'الحصة غير موجودة' });
     return;

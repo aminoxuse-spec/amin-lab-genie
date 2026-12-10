@@ -99,7 +99,7 @@
         teacherSelect.innerHTML = data.users
           .map(function (user) {
             return '<option value="' + user.id + '"' + (user.id === me.id ? ' selected' : '') + '>' +
-              App.escape(user.full_name + (user.role === 'admin' ? ' (مدير)' : '')) + '</option>';
+              App.escape(user.full_name + ((user.role === 'lab_manager' || user.role === 'super_admin') ? ' (مدير)' : '')) + '</option>';
           })
           .join('');
       })

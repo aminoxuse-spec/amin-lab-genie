@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAdmin, requireAuth } from '../middleware/auth.ts';
+import { requireAuth, requirePermission } from '../middleware/auth.ts';
 import { validateBody } from '../middleware/validation.ts';
 import * as controller from '../controllers/inventoryController.ts';
 
@@ -33,7 +33,7 @@ router.get('/movements', requireAuth, controller.movements);
 router.post(
   '/movements',
   requireAuth,
-  requireAdmin,
+  requirePermission('inventory.write'),
   validateBody({
     item_id: { type: 'int' as const, required: true, min: 1 },
     type: { type: 'enum' as const, required: true, enum: ['in', 'consume', 'damage', 'adjust'] },
@@ -44,12 +44,12 @@ router.post(
   controller.createMovement,
 );
 router.get('/:id/aliases', requireAuth, controller.aliases);
-router.put('/:id/aliases', requireAuth, requireAdmin, controller.replaceAliases);
+router.put('/:id/aliases', requireAuth, requirePermission('inventory.write'), controller.replaceAliases);
 router.get('/:id', requireAuth, controller.getOne);
-router.post('/', requireAuth, requireAdmin, validateBody(inventoryRules), controller.create);
-router.put('/:id', requireAuth, requireAdmin, validateBody(inventoryRules), controller.update);
-router.post('/:id/restore', requireAuth, requireAdmin, controller.restore);
-router.delete('/:id/permanent', requireAuth, requireAdmin, controller.purge);
-router.delete('/:id', requireAuth, requireAdmin, controller.remove);
+router.post('/', requireAuth, requirePermission('inventory.write'), validateBody(inventoryRules), controller.create);
+router.put('/:id', requireAuth, requirePermission('inventory.write'), validateBody(inventoryRules), controller.update);
+router.post('/:id/restore', requireAuth, requirePermission('inventory.write'), controller.restore);
+router.delete('/:id/permanent', requireAuth, requirePermission('inventory.write'), controller.purge);
+router.delete('/:id', requireAuth, requirePermission('inventory.write'), controller.remove);
 
 export default router;

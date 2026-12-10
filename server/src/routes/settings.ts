@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { networkInterfaces } from 'node:os';
-import { requireAdmin, requireAuth } from '../middleware/auth.ts';
+import { requireAuth, requirePermission } from '../middleware/auth.ts';
 import { validateBody } from '../middleware/validation.ts';
 import { PORT } from '../config.ts';
 import {
@@ -31,7 +31,7 @@ const router = Router();
  * روابط تطبيق الأساتذة: عنوان الشبكة المحلية وعنوان Tailscale
  * (نطاق 100.64.0.0/10) الذي يصل إلى الخادم من أي شبكة Wi-Fi أو بيانات الهاتف.
  */
-router.get('/teacher-link', requireAuth, requireAdmin, (_req, res) => {
+router.get('/teacher-link', requireAuth, requirePermission('settings.write'), (_req, res) => {
   const addresses: { url: string; kind: 'tailscale' | 'lan'; iface: string }[] = [];
   for (const [name, entries] of Object.entries(networkInterfaces())) {
     for (const entry of entries ?? []) {
@@ -56,41 +56,41 @@ router.get('/license', requireAuth, license);
 router.put(
   '/license',
   requireAuth,
-  requireAdmin,
+  requirePermission('settings.write'),
   validateBody({
     key: { type: 'string', required: true, minLength: 4, maxLength: 40 },
     duration_days: { type: 'number', min: 0, max: 36500 },
   }),
   activate,
 );
-router.delete('/license', requireAuth, requireAdmin, deactivate);
+router.delete('/license', requireAuth, requirePermission('settings.write'), deactivate);
 
-router.get('/activity', requireAuth, requireAdmin, activity);
-router.delete('/activity', requireAuth, requireAdmin, clearLog);
-router.post('/reset-demo', requireAuth, requireAdmin, resetDemo);
-router.post('/wipe', requireAuth, requireAdmin, wipeData);
+router.get('/activity', requireAuth, requirePermission('audit.read'), activity);
+router.delete('/activity', requireAuth, requirePermission('settings.write'), clearLog);
+router.post('/reset-demo', requireAuth, requirePermission('settings.write'), resetDemo);
+router.post('/wipe', requireAuth, requirePermission('settings.write'), wipeData);
 
-router.get('/backups', requireAuth, requireAdmin, backups);
-router.post('/backups', requireAuth, requireAdmin, makeBackup);
-router.get('/backups/:file', requireAuth, requireAdmin, downloadBackup);
+router.get('/backups', requireAuth, requirePermission('settings.write'), backups);
+router.post('/backups', requireAuth, requirePermission('settings.write'), makeBackup);
+router.get('/backups/:file', requireAuth, requirePermission('settings.write'), downloadBackup);
 
-router.get('/licenses', requireAuth, requireAdmin, listLicenseKeys);
+router.get('/licenses', requireAuth, requirePermission('settings.write'), listLicenseKeys);
 router.post(
   '/licenses',
   requireAuth,
-  requireAdmin,
+  requirePermission('settings.write'),
   validateBody({ type: { type: 'string', required: true, minLength: 3, maxLength: 20 } }),
   generateLicenseKey,
 );
 router.post(
   '/licenses/revoke',
   requireAuth,
-  requireAdmin,
+  requirePermission('settings.write'),
   validateBody({ key: { type: 'string', required: true, minLength: 4, maxLength: 40 } }),
   revokeLicenseKey,
 );
-router.post('/licenses/import', requireAuth, requireAdmin, importLicenseKey);
-router.get('/licenses/:key/export', requireAuth, requireAdmin, exportLicenseKey);
+router.post('/licenses/import', requireAuth, requirePermission('settings.write'), importLicenseKey);
+router.get('/licenses/:key/export', requireAuth, requirePermission('settings.write'), exportLicenseKey);
 
 // متاح قبل تسجيل الدخول: تحتاجه صفحة الدخول لعرض شعار المؤسسة
 router.get('/institution', institution);
@@ -98,7 +98,7 @@ router.get('/institution', institution);
 router.put(
   '/institution',
   requireAuth,
-  requireAdmin,
+  requirePermission('settings.write'),
   validateBody({
     name: { type: 'string', maxLength: 160, allowEmpty: true },
     name_fr: { type: 'string', maxLength: 160, allowEmpty: true },

@@ -17,6 +17,7 @@ import {
 import { canAccessTeacher, type AuthedRequest } from '../middleware/auth.ts';
 import { HttpError, parseId } from '../middleware/validation.ts';
 import { levelOf } from '../services/itemMatcher.ts';
+import { isAdminRole } from '../utils/security.ts';
 import { logger } from '../utils/logger.ts';
 
 const STATUSES: RequestStatus[] = ['pending', 'approved', 'rejected', 'cancelled'];
@@ -80,7 +81,7 @@ export function create(req: Request, res: Response): void {
   if (!className || !subject) throw new HttpError(400, 'القسم والمادة مطلوبان');
 
   const teacherId =
-    currentUser.role === 'admin' && body.teacher_id ? Number(body.teacher_id) : currentUser.id;
+    isAdminRole(currentUser.role) && body.teacher_id ? Number(body.teacher_id) : currentUser.id;
 
   const lines = normalizeLines(body.items);
   const shortage = stockShortage(lines);
@@ -116,7 +117,7 @@ export function list(req: Request, res: Response): void {
 
   const requests = listRequests({
     status,
-    teacherId: currentUser.role === 'admin' ? undefined : currentUser.id,
+    teacherId: isAdminRole(currentUser.role) ? undefined : currentUser.id,
   });
   res.json({ requests });
 }
@@ -124,7 +125,7 @@ export function list(req: Request, res: Response): void {
 export function pending(req: Request, res: Response): void {
   const currentUser = (req as AuthedRequest).currentUser;
   if (!currentUser) throw new HttpError(401, 'يجب تسجيل الدخول');
-  res.json({ pending: pendingCount(currentUser.role === 'admin' ? undefined : currentUser.id) });
+  res.json({ pending: pendingCount(isAdminRole(currentUser.role) ? undefined : currentUser.id) });
 }
 
 export function getOne(req: Request, res: Response): void {

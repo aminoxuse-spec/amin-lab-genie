@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAdmin, requireAuth } from '../middleware/auth.ts';
+import { requireAuth, requirePermission } from '../middleware/auth.ts';
 import { applyWeeklyImport, planWeeklyImport } from '../services/weeklyImport.ts';
 
 const router = Router();
@@ -9,7 +9,7 @@ const router = Router();
  * { text: "جدول التقرير", report_no?: "06", dryRun?: true }
  * الاستيراد idempotent: يُتجاهل أي جلسة بنفس (الأستاذ، التاريخ، ساعة البداية).
  */
-router.post('/weekly', requireAuth, requireAdmin, (req, res) => {
+router.post('/weekly', requireAuth, requirePermission('inventory.write'), (req, res) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
   const text = typeof body.text === 'string' ? body.text : '';
   const reportNo = typeof body.report_no === 'string' ? body.report_no.trim().slice(0, 20) : '';

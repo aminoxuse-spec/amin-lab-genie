@@ -31,7 +31,7 @@ const tenantBUsers = runWithTenant(tenantB, () => {
   createUser({
     username: 'b_admin',
     full_name: 'مدير المؤسسة ب',
-    role: 'admin',
+    role: 'lab_manager',
     password_hash: hashPassword('b-admin-pass'),
   });
   createUser({

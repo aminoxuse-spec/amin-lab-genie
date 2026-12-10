@@ -11,6 +11,15 @@
     cancelled: 'ملغاة',
   };
 
+  var ROLE_LABEL = {
+    super_admin: 'مدير عام',
+    lab_manager: 'ملحق رئيس بالمخبر',
+    teacher: 'أستاذ',
+    administration: 'إدارة',
+  };
+
+  function roleLabel(role) { return ROLE_LABEL[role] || ROLE_LABEL.teacher; }
+
   var state = {
     token: '',
     user: null,
@@ -90,11 +99,11 @@
     $('refreshBtn').classList.remove('hidden');
     $('logoutBtn').classList.remove('hidden');
     // تبويب الجرد للمدير فقط؛ الخادم يرفض التعديل لأي حساب آخر.
-    var admin = Boolean(state.user && state.user.role === 'admin');
+    var admin = Boolean(state.user && (state.user.role === 'lab_manager' || state.user.role === 'super_admin'));
     $('stockTab').hidden = !admin;
     if (!admin && state.view === 'stock') state.view = 'list';
     $('userLine').textContent = (state.user && state.user.full_name ? state.user.full_name : 'أستاذ') +
-      (state.user && state.user.role === 'admin' ? ' · مدير' : '');
+      (state.user ? ' · ' + roleLabel(state.user.role) : '');
     switchView('list');
     loadRequests();
     loadItems();
@@ -256,7 +265,7 @@
     var body = $('stockBody');
     if (!body) return;
     // لا نبني قائمة الجرد المخفية على هاتف الأستاذ: التعديل للمدير فقط.
-    if (!state.user || state.user.role !== 'admin') return;
+    if (!state.user || !(state.user.role === 'lab_manager' || state.user.role === 'super_admin')) return;
     var term = ($('stockSearch').value || '').trim().toLowerCase();
     var list = state.items.filter(function (item) {
       var haystack = String(item.name || '') + ' ' + String(item.name_ar || '') + ' ' + String(item.code || '') + ' ' + String(item.owner_no || '');

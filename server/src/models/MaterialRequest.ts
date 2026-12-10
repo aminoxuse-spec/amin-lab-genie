@@ -1,4 +1,5 @@
 import { allRows, oneRow, run } from '../db.ts';
+import { currentTenantId } from '../tenant.ts';
 
 export type RequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
 
@@ -15,6 +16,7 @@ export type RequestItemView = {
 
 export type MaterialRequestView = {
   id: number;
+  tenant_id?: string;
   teacher_id: number;
   teacher_name: string;
   session_date: string;
@@ -33,7 +35,7 @@ export type MaterialRequestView = {
 
 const SELECT = `
   SELECT r.*, u.full_name AS teacher_name
-  FROM material_requests r JOIN users u ON u.id = r.teacher_id`;
+  FROM material_requests r JOIN users u ON u.id = r.teacher_id AND u.tenant_id = r.tenant_id`;
 
 export function createRequest(
   data: {
@@ -49,8 +51,9 @@ export function createRequest(
 ): number {
   return run(
     `INSERT INTO material_requests
-       (teacher_id, session_date, start_time, end_time, class_name, subject, notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       (tenant_id, teacher_id, session_date, start_time, end_time, class_name, subject, notes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    currentTenantId(),
     data.teacher_id,
     data.session_date,
     data.start_time,
@@ -63,7 +66,8 @@ export function createRequest(
 
 export function addRequestItem(requestId: number, inventoryId: number, quantity: number): void {
   run(
-    'INSERT INTO material_request_items (request_id, inventory_id, quantity) VALUES (?, ?, ?)',
+    'INSERT INTO material_request_items (tenant_id, request_id, inventory_id, quantity) VALUES (?, ?, ?, ?)',
+    currentTenantId(),
     requestId,
     inventoryId,
     quantity,
@@ -73,20 +77,21 @@ export function addRequestItem(requestId: number, inventoryId: number, quantity:
 export function requestItems(requestId: number): RequestItemView[] {
   return allRows<RequestItemView>(
     `SELECT i.id, i.inventory_id, i.quantity, inv.name, inv.name_ar, inv.owner_no, inv.unit, inv.category, inv.available_quantity
-     FROM material_request_items i JOIN inventory inv ON inv.id = i.inventory_id
-     WHERE i.request_id = ? ORDER BY i.id`,
+     FROM material_request_items i JOIN inventory inv ON inv.id = i.inventory_id AND inv.tenant_id = i.tenant_id
+     WHERE i.tenant_id = ? AND i.request_id = ? ORDER BY i.id`,
+    currentTenantId(),
     requestId,
   );
 }
 
 export function getRequest(id: number): MaterialRequestView | undefined {
-  const row = oneRow<Omit<MaterialRequestView, 'items'>>(`${SELECT} WHERE r.id = ?`, id);
+  const row = oneRow<Omit<MaterialRequestView, 'items'>>(`${SELECT} WHERE r.tenant_id = ? AND r.id = ?`, currentTenantId(), id);
   return row ? { ...row, items: requestItems(id) } : undefined;
 }
 
 export function listRequests(filters: { teacherId?: number; status?: RequestStatus; limit?: number } = {}): MaterialRequestView[] {
-  const where: string[] = [];
-  const params: (string | number)[] = [];
+  const where: string[] = ['r.tenant_id = ?'];
+  const params: (string | number)[] = [currentTenantId()];
   if (filters.teacherId) {
     where.push('r.teacher_id = ?');
     params.push(filters.teacherId);
@@ -95,7 +100,7 @@ export function listRequests(filters: { teacherId?: number; status?: RequestStat
     where.push('r.status = ?');
     params.push(filters.status);
   }
-  const sql = `${SELECT}${where.length ? ` WHERE ${where.join(' AND ')}` : ''}
+  const sql = `${SELECT} WHERE ${where.join(' AND ')}
     ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END, r.created_at DESC
     LIMIT ?`;
   const rows = allRows<Omit<MaterialRequestView, 'items'>>(sql, ...params, filters.limit ?? 200);
@@ -104,8 +109,8 @@ export function listRequests(filters: { teacherId?: number; status?: RequestStat
 
 export function pendingCount(teacherId?: number): number {
   const row = teacherId
-    ? oneRow<{ c: number }>("SELECT COUNT(*) AS c FROM material_requests WHERE status = 'pending' AND teacher_id = ?", teacherId)
-    : oneRow<{ c: number }>("SELECT COUNT(*) AS c FROM material_requests WHERE status = 'pending'");
+    ? oneRow<{ c: number }>("SELECT COUNT(*) AS c FROM material_requests WHERE tenant_id = ? AND status = 'pending' AND teacher_id = ?", currentTenantId(), teacherId)
+    : oneRow<{ c: number }>("SELECT COUNT(*) AS c FROM material_requests WHERE tenant_id = ? AND status = 'pending'", currentTenantId());
   return row?.c ?? 0;
 }
 
@@ -116,11 +121,12 @@ export function decide(
   run(
     `UPDATE material_requests
      SET status = ?, admin_note = ?, session_id = ?, decided_by = ?, decided_at = datetime('now')
-     WHERE id = ?`,
+     WHERE tenant_id = ? AND id = ?`,
     data.status,
     data.adminNote ?? null,
     data.sessionId ?? null,
     data.decidedBy,
+    currentTenantId(),
     id,
   );
 }

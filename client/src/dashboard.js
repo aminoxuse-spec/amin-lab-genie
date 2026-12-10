@@ -118,8 +118,7 @@
             App.loadInstitution();
             var currentUser = App.user || {};
             document.getElementById('dashUser').textContent = currentUser.full_name || currentUser.username || 'حجاج اول محمد الامين';
-            document.getElementById('dashUserRole').textContent =
-              currentUser.role === 'admin' ? 'ملحق رئيس بالمخبر' : 'أستاذ';
+            document.getElementById('dashUserRole').textContent = App.roleLabel(currentUser.role);
 
             document.getElementById('sessionCount').textContent = report.sessions.length + ' حصة';
             var body = document.getElementById('sessionsBody');

@@ -32,12 +32,12 @@ test('signToken / verifyToken دورة صحيحة', () => {
 });
 
 test('verifyToken يرفض التوقيع المعدّل والرمز المنتهي', () => {
-  const token = signToken({ id: 1, username: 'admin', role: 'admin', tenant: 'tenant-a' });
+  const token = signToken({ id: 1, username: 'admin', role: 'lab_manager', tenant: 'tenant-a' });
   const [body] = token.split('.');
   assert.equal(verifyToken(`${body}.tampered`), null);
   assert.equal(verifyToken('not-a-token'), null);
   assert.equal(verifyToken(''), null);
 
-  const expired = signToken({ id: 1, username: 'admin', role: 'admin', tenant: 'tenant-a' }, -10);
+  const expired = signToken({ id: 1, username: 'admin', role: 'lab_manager', tenant: 'tenant-a' }, -10);
   assert.equal(verifyToken(expired), null);
 });

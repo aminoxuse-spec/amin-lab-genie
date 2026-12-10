@@ -223,7 +223,7 @@
           full_name: fullName,
           phone: (row.phone || row['الهاتف'] || '').trim(),
           password: password,
-          role: role === 'admin' ? 'admin' : 'teacher'
+          role: (role === 'lab_manager' || role === 'administration') ? role : 'teacher'
         };
       },
       submit: function (payload) { return App.api('/auth/users', { method: 'POST', body: payload }); },

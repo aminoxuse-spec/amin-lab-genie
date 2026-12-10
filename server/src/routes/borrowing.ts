@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.ts';
+import { requireAuth, requirePermission } from '../middleware/auth.ts';
 import { validateBody } from '../middleware/validation.ts';
 import * as controller from '../controllers/borrowingController.ts';
 
@@ -10,6 +10,7 @@ router.get('/', requireAuth, controller.list);
 router.post(
   '/',
   requireAuth,
+  requirePermission('borrowing.write'),
   validateBody({
     teacher_id: { type: 'int', min: 1 },
     room_id: { type: 'int', min: 1 },
@@ -29,6 +30,7 @@ router.post(
 router.put(
   '/:id',
   requireAuth,
+  requirePermission('borrowing.write'),
   validateBody({
     teacher_id: { type: 'int', min: 1 },
     room_id: { type: 'int', min: 1 },
@@ -46,7 +48,7 @@ router.put(
 
 router.get('/:id/receipt', requireAuth, controller.receipt);
 router.get('/:id', requireAuth, controller.getOne);
-router.post('/:id/return', requireAuth, controller.returnItems);
-router.delete('/:id', requireAuth, controller.remove);
+router.post('/:id/return', requireAuth, requirePermission('borrowing.write'), controller.returnItems);
+router.delete('/:id', requireAuth, requirePermission('borrowing.write'), controller.remove);
 
 export default router;
