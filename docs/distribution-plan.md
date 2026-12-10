@@ -9,7 +9,8 @@
 ## 2. قنوات YouTube / TikTok
 
 ### YouTube
-- اسم القناة (مقترح): `Amin-Lab -Pro🔬`
+- القناة: https://www.youtube.com/channel/UCfFK5VPCj2L74kYxNHtM-Dg
+- اسم القناة: `Amin-Lab -Pro🔬`
 - الوصف (عربي/فرنسي/إنجليزي):
   - AR: شروحات تثبيت واستعمال Amin-Lab -Pro🔬 (الجرد، الإعارة، استعمال الزمن، فحص الجودة، التقارير).
   - FR: Tutoriels d'installation et d'utilisation d'Amin-Lab -Pro🔬.
