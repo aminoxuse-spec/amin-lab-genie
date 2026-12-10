@@ -113,7 +113,7 @@
     var username = $('username').value.trim();
     var password = $('password').value;
     var server = $('serverUrl').value.trim();
-    if (!username || !password) { toast('أدخل اسم المستخدم وكلمة المرور', true); return; }
+    if (!username || !password) { toast((window.App && App.t) ? App.t('أدخل اسم المستخدم وكلمة المرور') : 'أدخل اسم المستخدم وكلمة المرور', true); return; }
     if (server) state.base = server;
     $('loginBtn').disabled = true;
     api('/api/auth/login', { method: 'POST', body: { username: username, password: password } })
@@ -192,7 +192,7 @@
       button.addEventListener('click', function () {
         if (!confirm('إلغاء هذا الطلب؟')) return;
         api('/api/requests/' + button.getAttribute('data-cancel') + '/cancel', { method: 'POST' })
-          .then(function () { toast('أُلغي الطلب'); loadRequests(); })
+          .then(function () { toast((window.App && App.t) ? App.t('أُلغي الطلب') : 'أُلغي الطلب'); loadRequests(); })
           .catch(function (error) { toast(error.message, true); });
       });
     });
@@ -295,7 +295,7 @@
         var input = body.querySelector('[data-stock="' + id + '"]');
         var value = Number(input.value);
         if (!Number.isInteger(value) || value < 0) {
-          toast('أدخل كمية صحيحة (0 أو أكثر)', true);
+          toast((window.App && App.t) ? App.t('أدخل كمية صحيحة (0 أو أكثر)') : 'أدخل كمية صحيحة (0 أو أكثر)', true);
           return;
         }
         button.disabled = true;
@@ -314,7 +314,7 @@
                 return row.id === id ? data.item : row;
               });
             }
-            toast('تم تحديث كمية الجرد');
+            toast((window.App && App.t) ? App.t('تم تحديث كمية الجرد') : 'تم تحديث كمية الجرد');
             renderStock();
             renderItems();
             updateSummary();
@@ -342,7 +342,7 @@
 
   function submitRequest() {
     var lines = selectedLines();
-    if (!lines.length) { toast('اختر وسيلة واحدة على الأقل', true); return; }
+    if (!lines.length) { toast((window.App && App.t) ? App.t('اختر وسيلة واحدة على الأقل') : 'اختر وسيلة واحدة على الأقل', true); return; }
     var payload = {
       session_date: $('reqDate').value,
       start_time: $('reqStart').value,
@@ -352,14 +352,14 @@
       notes: $('reqNotes').value.trim(),
       items: lines.map(function (line) { return { inventory_id: line.id, quantity: line.quantity }; }),
     };
-    if (!payload.session_date) { toast('حدّد التاريخ', true); return; }
-    if (!payload.class_name) { toast('أدخل القسم', true); return; }
-    if (payload.start_time >= payload.end_time) { toast('وقت البداية يجب أن يسبق النهاية', true); return; }
+    if (!payload.session_date) { toast((window.App && App.t) ? App.t('حدّد التاريخ') : 'حدّد التاريخ', true); return; }
+    if (!payload.class_name) { toast((window.App && App.t) ? App.t('أدخل القسم') : 'أدخل القسم', true); return; }
+    if (payload.start_time >= payload.end_time) { toast((window.App && App.t) ? App.t('وقت البداية يجب أن يسبق النهاية') : 'وقت البداية يجب أن يسبق النهاية', true); return; }
 
     $('submitBtn').disabled = true;
     api('/api/requests', { method: 'POST', body: payload })
       .then(function () {
-        toast('تم إرسال الطلب إلى المدير');
+        toast((window.App && App.t) ? App.t('تم إرسال الطلب إلى المدير') : 'تم إرسال الطلب إلى المدير');
         state.selected = {};
         $('reqNotes').value = '';
         renderItems();
