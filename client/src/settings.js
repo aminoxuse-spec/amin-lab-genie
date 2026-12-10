@@ -138,7 +138,7 @@
               '<tr data-id="' + user.id + '"><td>' + user.id + '</td>' +
               '<td><code>' + App.escape(user.username) + '</code></td>' +
               '<td>' + App.escape(user.full_name) + '</td>' +
-              '<td>' + (user.role === 'admin' ? '<span class="badge info">مدير</span>' : '<span class="badge">أستاذ</span>') + '</td>' +
+              '<td>' + '<span class="badge' + ((user.role === 'lab_manager' || user.role === 'super_admin') ? ' info' : '') + '">' + App.escape(App.roleLabel(user.role)) + '</span>' + '</td>' +
               '<td class="row-actions">' +
               '<button class="btn btn-sm" data-user-edit="' + user.id + '">تعديل</button>' +
               '<button class="btn btn-sm btn-danger" data-user-delete="' + user.id + '">حذف</button>' +
@@ -559,7 +559,7 @@
         var password = (row.password || row['كلمة المرور'] || '').trim();
         if (!username || !fullName || !password) throw new Error('اسم المستخدم والاسم وكلمة المرور مطلوبة');
         var role = (row.role || row['الدور'] || 'teacher').trim();
-        return { username: username, full_name: fullName, password: password, phone: (row.phone || row['الهاتف'] || '').trim(), role: role === 'admin' ? 'admin' : 'teacher' };
+        return { username: username, full_name: fullName, password: password, phone: (row.phone || row['الهاتف'] || '').trim(), role: (role === 'lab_manager' || role === 'administration') ? role : 'teacher' };
       },
       submit: function (payload) { return App.api('/auth/users', { method: 'POST', body: payload }); },
       done: function () { load(); }

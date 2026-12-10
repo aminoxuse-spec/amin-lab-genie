@@ -1,5 +1,5 @@
 import type { Request, RequestHandler } from 'express';
-import { verifyToken, type TokenPayload } from '../utils/security.ts';
+import { verifyToken, type TokenPayload, type UserRole, isAdminRole, hasPermission, type Permission } from '../utils/security.ts';
 import { findById, type User } from '../models/User.ts';
 import { findInstitutionById } from '../models/Institution.ts';
 import { runWithTenant, type Tenant } from '../tenant.ts';
@@ -47,8 +47,30 @@ export const requireAuth: RequestHandler = (req, res, next) => {
 
 export const requireAdmin: RequestHandler = (req, res, next) => {
   const currentUser = (req as AuthedRequest).currentUser;
-  if (currentUser?.role !== 'admin') {
+  if (!currentUser || !isAdminRole(currentUser.role as UserRole)) {
     res.status(403).json({ error: 'هذه العملية تتطلب صلاحيات مدير المختبر' });
+    return;
+  }
+  next();
+};
+
+export const requireRole = (...roles: UserRole[]): RequestHandler => (req, res, next) => {
+  const currentUser = (req as AuthedRequest).currentUser;
+  if (!currentUser || !roles.includes(currentUser.role as UserRole)) {
+    res.status(403).json({ error: 'صلاحيات غير كافية' });
+    return;
+  }
+  next();
+};
+
+export const requirePermission = (...perms: Permission[]): RequestHandler => (req, res, next) => {
+  const currentUser = (req as AuthedRequest).currentUser;
+  if (!currentUser) {
+    res.status(401).json({ error: 'يجب تسجيل الدخول' });
+    return;
+  }
+  if (!perms.every((p) => hasPermission(currentUser.role as UserRole, p))) {
+    res.status(403).json({ error: 'صلاحيات غير كافية' });
     return;
   }
   next();
@@ -58,5 +80,5 @@ export const requireAdmin: RequestHandler = (req, res, next) => {
 export function canAccessTeacher(req: Request, teacherId: number): boolean {
   const currentUser = (req as AuthedRequest).currentUser;
   if (!currentUser) return false;
-  return currentUser.role === 'admin' || currentUser.id === teacherId;
+  return isAdminRole(currentUser.role as UserRole) || currentUser.id === teacherId;
 }

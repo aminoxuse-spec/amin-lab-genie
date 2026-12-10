@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, normalize, resolve, sep } from 'node:path';
-import { requireAdmin, requireAuth } from '../middleware/auth.ts';
+import { requireAuth, requirePermission } from '../middleware/auth.ts';
 import { CLIENT_OVERLAY_DIR } from '../config.ts';
 import { logger } from '../utils/logger.ts';
 import { pickLatestRelease, releaseVersion, installerAsset, assetSha256, type GitHubRelease } from '../utils/releases.ts';
@@ -101,7 +101,7 @@ router.get('/client-update', requireAuth, (_req, res) => {
  * تطبيق حزمة واجهة (ملف client-bundle.json المولّد محلياً).
  * تُستبدل الطبقة بالكامل ثم تُقدَّم فوراً دون إعادة تشغيل.
  */
-router.post('/client-update', requireAuth, requireAdmin, (req, res) => {
+router.post('/client-update', requireAuth, requirePermission('settings.write'), (req, res) => {
   const body = req.body as { version?: unknown; files?: unknown };
   const version = typeof body.version === 'string' ? body.version.trim().slice(0, 60) : '';
   const files = Array.isArray(body.files) ? body.files : null;
@@ -158,7 +158,7 @@ router.post('/client-update', requireAuth, requireAdmin, (req, res) => {
 });
 
 /** حذف الطبقة والعودة إلى الواجهة المثبّتة. */
-router.delete('/client-update', requireAuth, requireAdmin, (_req, res) => {
+router.delete('/client-update', requireAuth, requirePermission('settings.write'), (_req, res) => {
   rmSync(CLIENT_OVERLAY_DIR, { recursive: true, force: true });
   logger.info('إزالة طبقة تحديث الواجهة');
   res.json({ ok: true, applied: false });

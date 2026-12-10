@@ -19,11 +19,14 @@
     "dev:reset": "node scripts/dev.mjs --reset --yes",
     "db:dev:up": "docker compose -f docker-compose.dev.yml up -d",
     "db:dev:down": "docker compose -f docker-compose.dev.yml down",
+    "db:dev:local": "node scripts/dev-postgres.mjs",
     "build": "tsc -p server/tsconfig.json",
     "serve:dist": "node server/dist/index.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test tests/unit/*.test.ts tests/integration/*.test.ts",
     "backup": "node --input-type=module -e \"import('./server/src/utils/backup.ts').then(m => console.log(m.createBackup()))\"",
+    "db:schema:pg": "node scripts/apply-postgres-schema.mjs",
+    "db:migrate:pg": "node scripts/migrate-sqlite-to-postgres.mjs",
     "icons": "node scripts/make-icons.mjs",
     "license": "node scripts/make-license.mjs",
     "package": "node scripts/create-package.mjs",
@@ -36,11 +39,15 @@
     "apk:publish:only": "node scripts/publish-apk.mjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.3",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
     "typescript": "^5.9.2"
   },
   "dependencies": {
+    "pg": "^8.23.1",
     "qrcode-generator": "^2.0.4"
   }
 }

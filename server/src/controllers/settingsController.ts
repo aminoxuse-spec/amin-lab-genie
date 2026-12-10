@@ -14,6 +14,7 @@ import { oneRow, run, transaction } from '../db.ts';
 import { currentTenantId } from '../tenant.ts';
 import { activateLicense, deactivateLicense, generateLicense, importLicense, isValidLicense, licenseStatus, listLicenses, revokeLicense } from '../utils/license.ts';
 import { logger } from '../utils/logger.ts';
+import { isAdminRole } from '../utils/security.ts';
 import { createBackup, listBackups } from '../utils/backup.ts';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -23,7 +24,7 @@ import { BACKUP_DIR } from '../config.ts';
 /** معلومات النظام والإحصاءات العامة لصفحة الإعدادات. */
 export function info(req: Request, res: Response): void {
   const currentUser = (req as AuthedRequest).currentUser;
-  const admin = currentUser?.role === 'admin';
+  const admin = currentUser ? isAdminRole(currentUser.role) : false;
   res.json({
     app: APP_NAME,
     version: APP_VERSION,

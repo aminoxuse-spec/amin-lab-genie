@@ -22,6 +22,7 @@ import { findById } from '../models/User.ts';
 import { run, transaction } from '../db.ts';
 import { canAccessTeacher, type AuthedRequest } from '../middleware/auth.ts';
 import { HttpError, parseId } from '../middleware/validation.ts';
+import { isAdminRole } from '../utils/security.ts';
 import { logger } from '../utils/logger.ts';
 
 type NewItem = {
@@ -68,7 +69,7 @@ export function list(req: Request, res: Response): void {
   const sessions = listSessions({
     status,
     date: typeof req.query.date === 'string' ? req.query.date : undefined,
-    teacher_id: currentUser?.role === 'admin' ? undefined : currentUser?.id,
+    teacher_id: currentUser && isAdminRole(currentUser.role) ? undefined : currentUser?.id,
   });
   res.json({ sessions });
 }
@@ -103,7 +104,7 @@ export function create(req: Request, res: Response): void {
   const currentUser = (req as AuthedRequest).currentUser;
   if (!currentUser) throw new HttpError(401, 'يجب تسجيل الدخول');
 
-  const teacherId = currentUser.role === 'admin' && body.teacher_id ? body.teacher_id : currentUser.id;
+  const teacherId = isAdminRole(currentUser.role) && body.teacher_id ? body.teacher_id : currentUser.id;
   if (!findById(teacherId)) throw new HttpError(400, 'الأستاذ غير موجود');
   if (body.room_id && !getRoom(Number(body.room_id))) throw new HttpError(400, 'القاعة غير موجودة');
 
@@ -274,7 +275,7 @@ export function update(req: Request, res: Response): void {
     due_date: body.due_date ?? null,
     notes: body.notes ?? null,
     room_id: body.room_id ? Number(body.room_id) : null,
-    teacher_id: currentUser?.role === 'admin' && body.teacher_id ? Number(body.teacher_id) : undefined,
+    teacher_id: currentUser && isAdminRole(currentUser.role) && body.teacher_id ? Number(body.teacher_id) : undefined,
   });
   res.json({ session: details(id) });
 }

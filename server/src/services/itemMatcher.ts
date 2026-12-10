@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { currentTenantId } from '../tenant.ts';
 
 /**
  * منطق واحد لمطابقة ما يُكتب في تقارير الإعارة («بطارية – مصباح – انابيب اختبار»)
@@ -78,14 +79,14 @@ export function levelOf(className: string | null | undefined): string | null {
 type AliasRow = { alias: string; id: number; name: string; category: string };
 
 /** مرادفات قاعدة البيانات مرتّبة من الأطول إلى الأقصر (الأخص أولاً). */
-export function loadAliases(db: DatabaseSync): AliasEntry[] {
+export function loadAliases(db: DatabaseSync, tenantId: string = currentTenantId()): AliasEntry[] {
   const rows = db
     .prepare(
       `SELECT a.alias AS alias, i.id AS id, i.name AS name, i.category AS category
        FROM item_aliases a JOIN inventory i ON i.id = a.inventory_id
-       WHERE i.deleted_at IS NULL AND a.alias <> ''`,
+       WHERE i.tenant_id = ? AND i.deleted_at IS NULL AND a.alias <> ''`,
     )
-    .all() as AliasRow[];
+    .all(tenantId) as AliasRow[];
   return rows
     .map((row) => ({
       token: normalize(row.alias),
@@ -97,10 +98,10 @@ export function loadAliases(db: DatabaseSync): AliasEntry[] {
 }
 
 /** مرادفات احتياطية مشتقّة من أسماء الجرد (لقاعدة لم تُعبّأ فيها المرادفات بعد). */
-export function fallbackAliases(db: DatabaseSync): { aliases: AliasEntry[]; missing: string[] } {
+export function fallbackAliases(db: DatabaseSync, tenantId: string = currentTenantId()): { aliases: AliasEntry[]; missing: string[] } {
   const lookup = db.prepare(
     `SELECT id, name, category FROM inventory
-     WHERE deleted_at IS NULL AND name LIKE ?
+     WHERE tenant_id = ? AND deleted_at IS NULL AND name LIKE ?
      ORDER BY LENGTH(name) ASC LIMIT 1`,
   );
   const aliases: AliasEntry[] = [];
@@ -108,7 +109,7 @@ export function fallbackAliases(db: DatabaseSync): { aliases: AliasEntry[]; miss
   for (const entry of DEFAULT_ALIASES) {
     let item: { id: number; name: string; category: string } | undefined;
     for (const candidate of [entry.match, entry.fallback].filter(Boolean) as string[]) {
-      item = lookup.get(`%${candidate}%`) as { id: number; name: string; category: string } | undefined;
+      item = lookup.get(tenantId, `%${candidate}%`) as { id: number; name: string; category: string } | undefined;
       if (item) break;
     }
     if (!item) {
@@ -133,7 +134,7 @@ function quantityOf(token: string): number {
  * حلّ بند واحد إلى صنف أو أكثر: بند واحد قد يذكر وسيلتين («مكبر الصورة كرة أرضية»).
  * تُرجّع المرادفات من الأخصّ إلى الأعم، ثم اسم الجرد بعد إزالة الرقم والوحدة.
  */
-function matchTokens(token: string, aliases: AliasEntry[], db: DatabaseSync): AliasEntry[] {
+function matchTokens(token: string, aliases: AliasEntry[], db: DatabaseSync, tenantId: string = currentTenantId()): AliasEntry[] {
   const text = normalize(token);
   const found: AliasEntry[] = [];
   const seen = new Set<number>();
@@ -149,10 +150,10 @@ function matchTokens(token: string, aliases: AliasEntry[], db: DatabaseSync): Al
   const row = db
     .prepare(
       `SELECT id, name, category FROM inventory
-       WHERE deleted_at IS NULL AND name LIKE ?
+       WHERE tenant_id = ? AND deleted_at IS NULL AND name LIKE ?
        ORDER BY LENGTH(name) ASC LIMIT 1`,
     )
-    .get(`%${cleaned}%`) as { id: number; name: string; category: string } | undefined;
+    .get(tenantId, `%${cleaned}%`) as { id: number; name: string; category: string } | undefined;
   return row ? [{ token: cleaned, inventoryId: row.id, name: row.name, category: row.category }] : [];
 }
 
@@ -161,12 +162,13 @@ export function resolveEquipment(
   equipment: string,
   aliases: AliasEntry[],
   db: DatabaseSync,
+  tenantId: string = currentTenantId(),
 ): MatchResult {
   const lines = new Map<number, MatchedLine>();
   const unresolved: string[] = [];
 
   for (const token of splitEquipment(equipment)) {
-    const matches = matchTokens(token, aliases, db);
+    const matches = matchTokens(token, aliases, db, tenantId);
     if (!matches.length) {
       unresolved.push(token);
       continue;

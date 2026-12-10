@@ -1,7 +1,37 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { SECRET, SESSION_TTL_SECONDS } from '../config.ts';
 
-export type UserRole = 'admin' | 'teacher';
+// الأدوار الأربعة (المرحلة 3). تم إزالة 'admin' (alias → lab_manager) في الترحيل.
+export type UserRole = 'super_admin' | 'lab_manager' | 'teacher' | 'administration';
+
+/** مصفوفة الصلاحيات (القسم 6.3). */
+export type Permission =
+  | 'institutions.manage'
+  | 'users.manage'
+  | 'inventory.write'
+  | 'inventory.read'
+  | 'borrowing.write'
+  | 'borrowing.read'
+  | 'requests.decide'
+  | 'requests.create'
+  | 'reports.export'
+  | 'settings.write'
+  | 'audit.read';
+
+const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
+  super_admin: ['institutions.manage', 'users.manage', 'inventory.write', 'inventory.read', 'borrowing.write', 'borrowing.read', 'requests.decide', 'requests.create', 'reports.export', 'audit.read', 'settings.write'],
+  lab_manager: ['users.manage', 'inventory.write', 'inventory.read', 'borrowing.write', 'borrowing.read', 'requests.decide', 'requests.create', 'reports.export', 'settings.write', 'audit.read'],
+  teacher: ['inventory.read', 'borrowing.read', 'borrowing.write', 'requests.create', 'reports.export'],
+  administration: ['inventory.read', 'borrowing.read', 'requests.create', 'reports.export', 'audit.read'],
+};
+
+export function hasPermission(role: UserRole, permission: Permission): boolean {
+  return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
+}
+
+export function isAdminRole(role: UserRole): boolean {
+  return role === 'lab_manager' || role === 'super_admin';
+}
 
 export type TokenPayload = {
   sub: number;
@@ -62,7 +92,7 @@ export function verifyToken(token: string | undefined | null): TokenPayload | nu
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as TokenPayload;
     if (!payload || typeof payload.sub !== 'number' || typeof payload.exp !== 'number') return null;
     if (payload.exp * 1000 < Date.now()) return null;
-    if (payload.role !== 'admin' && payload.role !== 'teacher') return null;
+    if (!['super_admin', 'lab_manager', 'teacher', 'administration'].includes(payload.role)) return null;
     if (typeof payload.tenant !== 'string' || payload.tenant.length === 0) return null;
     return payload;
   } catch {

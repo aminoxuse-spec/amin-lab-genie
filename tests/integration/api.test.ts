@@ -80,7 +80,7 @@ test('تسجيل الدخول يرفض بيانات خاطئة ويقبل الص
     body: { username: 'admin', password: 'test-admin-pass' },
   });
   assert.equal(good.status, 200);
-  assert.equal(good.data.user.role, 'admin');
+  assert.equal(good.data.user.role, 'lab_manager');
   token = good.data.token;
 
   const me = await call('/api/auth/me');

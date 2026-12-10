@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAdmin, requireAuth } from '../middleware/auth.ts';
+import { requireAuth, requirePermission, requireRole } from '../middleware/auth.ts';
 import { validateBody } from '../middleware/validation.ts';
 import * as controller from '../controllers/scheduleController.ts';
 
@@ -10,6 +10,7 @@ router.get('/summary', requireAuth, controller.summary);
 router.post(
   '/',
   requireAuth,
+  requireRole('super_admin', 'lab_manager', 'teacher'),
   validateBody({
     teacher_id: { type: 'int', min: 1 },
     room_id: { type: 'int', min: 1 },
@@ -24,6 +25,7 @@ router.post(
 router.put(
   '/:id',
   requireAuth,
+  requireRole('super_admin', 'lab_manager', 'teacher'),
   validateBody({
     teacher_id: { type: 'int', min: 1 },
     room_id: { type: 'int', min: 1 },
@@ -35,15 +37,15 @@ router.put(
   }),
   controller.update,
 );
-router.delete('/:id', requireAuth, controller.remove);
-router.post('/clear', requireAuth, requireAdmin, controller.clearAll);
+router.delete('/:id', requireAuth, requireRole('super_admin', 'lab_manager', 'teacher'), controller.remove);
+router.post('/clear', requireAuth, requirePermission('settings.write'), controller.clearAll);
 
 export const roomsRouter = Router();
 roomsRouter.get('/', requireAuth, controller.rooms);
 roomsRouter.post(
   '/',
   requireAuth,
-  requireAdmin,
+  requirePermission('settings.write'),
   validateBody({
     name: { type: 'string', required: true, minLength: 2, maxLength: 80 },
     capacity: { type: 'int', min: 1, max: 500 },
@@ -54,7 +56,7 @@ roomsRouter.post(
 roomsRouter.put(
   '/:id',
   requireAuth,
-  requireAdmin,
+  requirePermission('settings.write'),
   validateBody({
     name: { type: 'string', required: true, minLength: 2, maxLength: 80 },
     capacity: { type: 'int', min: 1, max: 500 },
@@ -62,6 +64,6 @@ roomsRouter.put(
   }),
   controller.editRoom,
 );
-roomsRouter.delete('/:id', requireAuth, requireAdmin, controller.removeRoom);
+roomsRouter.delete('/:id', requireAuth, requirePermission('settings.write'), controller.removeRoom);
 
 export default router;

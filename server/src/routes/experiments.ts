@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.ts';
+import { requireAuth, requirePermission } from '../middleware/auth.ts';
 import { validateBody } from '../middleware/validation.ts';
 import * as controller from '../controllers/experimentController.ts';
 
@@ -18,8 +18,8 @@ const experimentRules = {
 
 router.get('/', requireAuth, controller.list);
 router.get('/:id', requireAuth, controller.getOne);
-router.post('/', requireAuth, validateBody(experimentRules), controller.create);
-router.put('/:id', requireAuth, validateBody(experimentRules), controller.update);
-router.delete('/:id', requireAuth, controller.remove);
+router.post('/', requireAuth, requirePermission('inventory.write'), validateBody(experimentRules), controller.create);
+router.put('/:id', requireAuth, requirePermission('inventory.write'), validateBody(experimentRules), controller.update);
+router.delete('/:id', requireAuth, requirePermission('inventory.write'), controller.remove);
 
 export default router;

@@ -87,7 +87,9 @@
       'shell.language': 'اللغة',
       'shell.scan': 'مسح QR',
       'shell.logout': 'خروج',
-      'roles.admin': 'ملحق رئيس بالمخبر',
+      'roles.super_admin': 'مدير عام',
+      'roles.lab_manager': 'ملحق رئيس بالمخبر',
+      'roles.administration': 'إدارة',
       'roles.teacher': 'أستاذ',
       'act.import': 'استيراد',
       'act.print': 'طباعة',
@@ -117,7 +119,9 @@
       'shell.language': 'Langue',
       'shell.scan': 'Scanner QR',
       'shell.logout': 'Sortir',
-      'roles.admin': 'Attaché principal du laboratoire',
+      'roles.super_admin': 'Super administrateur',
+      'roles.lab_manager': 'Attaché principal du laboratoire',
+      'roles.administration': 'Administration',
       'roles.teacher': 'Enseignant',
       'act.import': 'Importer',
       'act.print': 'Imprimer',
@@ -147,7 +151,9 @@
       'shell.language': 'Language',
       'shell.scan': 'Scan QR',
       'shell.logout': 'Sign out',
-      'roles.admin': 'Chief laboratory attaché',
+      'roles.super_admin': 'Super admin',
+      'roles.lab_manager': 'Chief laboratory attaché',
+      'roles.administration': 'Administration',
       'roles.teacher': 'Teacher',
       'act.import': 'Import',
       'act.print': 'Print',
@@ -361,7 +367,12 @@
       }
     },
     isAdmin: function () {
-      return !!App.user && App.user.role === 'admin';
+      return !!App.user && (App.user.role === 'lab_manager' || App.user.role === 'super_admin');
+    },
+    roleLabel: function (role) {
+      var key = 'roles.' + (role || 'teacher');
+      var label = App.t(key);
+      return label === key ? (role || 'teacher') : label;
     },
     saveSession: function (token, user) {
       localStorage.setItem(TOKEN_KEY, token);
@@ -978,7 +989,7 @@
           '<div class="nav-group">' + App.escape(App.t('nav.extra')) + '</div>' + extraLinks + '</nav>' +
           '<div class="sidebar-footer">' +
           '<div class="user-chip"><div><strong>' + App.escape(user.full_name) + '</strong>' +
-          '<small>' + App.escape(user.role === 'admin' ? App.t('roles.admin') : App.t('roles.teacher')) + '</small></div>' +
+          '<small>' + App.escape(App.roleLabel(user.role)) + '</small></div>' +
           '<button class="btn btn-sm" type="button" id="logoutBtn">' + App.escape(App.t('shell.logout')) + '</button></div>' +
           '<div class="institution" id="sideInstitution"></div>' +
           '<div class="year" id="sideYear"></div></div>';

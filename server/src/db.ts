@@ -14,24 +14,30 @@ db.exec('PRAGMA foreign_keys = ON;');
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  username TEXT NOT NULL UNIQUE,
+  tenant_id TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  username TEXT NOT NULL,
   full_name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('admin','teacher')),
+  role TEXT NOT NULL CHECK (role IN ('super_admin','lab_manager','teacher','administration')),
   phone TEXT,
   password_hash TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  specialty TEXT,
+  UNIQUE (tenant_id, username)
 );
 
 CREATE TABLE IF NOT EXISTS lab_rooms (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL UNIQUE,
+  tenant_id TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  name TEXT NOT NULL,
   capacity INTEGER NOT NULL DEFAULT 24,
-  location TEXT
+  location TEXT,
+  UNIQUE (tenant_id, name)
 );
 
 CREATE TABLE IF NOT EXISTS inventory (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  code TEXT NOT NULL UNIQUE,
+  tenant_id TEXT NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  code TEXT NOT NULL,
   name TEXT NOT NULL,
   category TEXT NOT NULL CHECK (category IN ('apparatus','glassware','chemical')),
   quantity INTEGER NOT NULL DEFAULT 0,
@@ -40,8 +46,8 @@ CREATE TABLE IF NOT EXISTS inventory (
   location TEXT,
   min_quantity INTEGER NOT NULL DEFAULT 1,
   expiry_date TEXT,
-  deleted_at TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (tenant_id, code)
 );
 
 CREATE TABLE IF NOT EXISTS borrowing_sessions (
@@ -172,6 +178,12 @@ CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_log(created_at);
 
 db.exec(SCHEMA);
 
+// ترقية: الدور القديم 'admin' أُزيل من الكود، فنحوّل صفوفه إلى lab_manager قبل أي إعادة بناء.
+const legacyAdmins = db.prepare("UPDATE users SET role = 'lab_manager' WHERE role = 'admin'").run();
+if (Number(legacyAdmins.changes) > 0) {
+  logger.info('ترقية المخطط: تحويل الدور admin إلى lab_manager', { users: Number(legacyAdmins.changes) });
+}
+
 // ترقية قاعدة بيانات قائمة: إضافة عمود الحذف الناعم (سلة المحذوفات)
 const inventoryColumns = allRows<{ name: string }>('PRAGMA table_info(inventory)');
 if (!inventoryColumns.some((column) => column.name === 'deleted_at')) {
@@ -275,6 +287,126 @@ for (const table of TENANT_TABLES) {
   ensureColumn(table, 'tenant_id', `TEXT NOT NULL DEFAULT '${DEFAULT_TENANT_ID}'`);
   ensureIndex(`CREATE INDEX IF NOT EXISTS idx_${table}_tenant ON ${table}(tenant_id)`);
 }
+// ترقية: إزالة القيد UNIQUE العالمي على username/code/name وجعله مركّباً (tenant_id, ...)
+// (SQLite لا يدعم DROP CONSTRAINT، لذا نعيد بناء الجداول عند الحاجة).
+function hasUniqueIndex(table: string, columns: string[]): boolean {
+  const indexes = allRows<{ name: string; unique: number }>(`PRAGMA index_list(${table})`);
+  for (const idx of indexes) {
+    if (!idx.unique) continue;
+    const info = allRows<{ name: string }>(`PRAGMA index_info(${idx.name})`);
+    if (info.map((row) => row.name).join(',') === columns.join(',')) return true;
+  }
+  return false;
+}
+
+if (!hasUniqueIndex('users', ['tenant_id', 'username'])) {
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec('BEGIN');
+  try {
+    db.exec(`
+      CREATE TABLE users_tenant (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tenant_id TEXT NOT NULL DEFAULT '${DEFAULT_TENANT_ID}',
+        username TEXT NOT NULL,
+        full_name TEXT NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('super_admin','lab_manager','teacher','administration')),
+        phone TEXT,
+        password_hash TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        specialty TEXT,
+        UNIQUE (tenant_id, username)
+      )
+    `);
+    db.exec(`
+      INSERT INTO users_tenant (id, tenant_id, username, full_name, role, phone, password_hash, created_at, specialty)
+      SELECT id, tenant_id, username, full_name, role, phone, password_hash, created_at, specialty FROM users
+    `);
+    db.exec('DROP TABLE users');
+    db.exec('ALTER TABLE users_tenant RENAME TO users');
+    db.exec('CREATE INDEX IF NOT EXISTS idx_users_tenant_role ON users(tenant_id, role)');
+    db.exec('COMMIT');
+    logger.info('ترقية المخطط: إعادة بناء users (مفاتيح tenant + أدوار)');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  db.exec('PRAGMA foreign_keys = ON');
+}
+
+if (!hasUniqueIndex('lab_rooms', ['tenant_id', 'name'])) {
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec('BEGIN');
+  try {
+    db.exec(`
+      CREATE TABLE lab_rooms_tenant (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tenant_id TEXT NOT NULL DEFAULT '${DEFAULT_TENANT_ID}',
+        name TEXT NOT NULL,
+        capacity INTEGER NOT NULL DEFAULT 24,
+        location TEXT,
+        UNIQUE (tenant_id, name)
+      )
+    `);
+    db.exec(`
+      INSERT INTO lab_rooms_tenant (id, tenant_id, name, capacity, location)
+      SELECT id, tenant_id, name, capacity, location FROM lab_rooms
+    `);
+    db.exec('DROP TABLE lab_rooms');
+    db.exec('ALTER TABLE lab_rooms_tenant RENAME TO lab_rooms');
+    db.exec('COMMIT');
+    logger.info('ترقية المخطط: إعادة بناء lab_rooms (مفاتيح tenant)');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  db.exec('PRAGMA foreign_keys = ON');
+}
+
+if (!hasUniqueIndex('inventory', ['tenant_id', 'code'])) {
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec('BEGIN');
+  try {
+    db.exec(`
+      CREATE TABLE inventory_tenant (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tenant_id TEXT NOT NULL DEFAULT '${DEFAULT_TENANT_ID}',
+        code TEXT NOT NULL,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL CHECK (category IN ('apparatus','glassware','chemical')),
+        quantity INTEGER NOT NULL DEFAULT 0,
+        available_quantity INTEGER NOT NULL DEFAULT 0,
+        unit TEXT NOT NULL DEFAULT 'قطعة',
+        location TEXT,
+        min_quantity INTEGER NOT NULL DEFAULT 1,
+        expiry_date TEXT,
+        deleted_at TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        formula TEXT,
+        danger_level TEXT,
+        supplier TEXT,
+        invoice_no TEXT,
+        owner_no TEXT,
+        purchase_date TEXT,
+        cost REAL,
+        name_ar TEXT,
+        UNIQUE (tenant_id, code)
+      )
+    `);
+    db.exec(`
+      INSERT INTO inventory_tenant (id, tenant_id, code, name, category, quantity, available_quantity, unit, location, min_quantity, expiry_date, deleted_at, created_at, formula, danger_level, supplier, invoice_no, owner_no, purchase_date, cost, name_ar)
+      SELECT id, tenant_id, code, name, category, quantity, available_quantity, unit, location, min_quantity, expiry_date, deleted_at, created_at, formula, danger_level, supplier, invoice_no, owner_no, purchase_date, cost, name_ar FROM inventory
+    `);
+    db.exec('DROP TABLE inventory');
+    db.exec('ALTER TABLE inventory_tenant RENAME TO inventory');
+    db.exec('COMMIT');
+    logger.info('ترقية المخطط: إعادة بناء inventory (مفاتيح tenant)');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  db.exec('PRAGMA foreign_keys = ON');
+}
+
 ensureIndex('CREATE INDEX IF NOT EXISTS idx_inventory_tenant_category ON inventory(tenant_id, category, deleted_at)');
 ensureIndex('CREATE INDEX IF NOT EXISTS idx_users_tenant_role ON users(tenant_id, role)');
 ensureIndex('CREATE INDEX IF NOT EXISTS idx_stock_movements_tenant_date ON stock_movements(tenant_id, movement_date)');
