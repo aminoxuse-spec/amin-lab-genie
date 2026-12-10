@@ -65,8 +65,8 @@ CREATE TABLE IF NOT EXISTS inventory (
   UNIQUE (tenant_id, code)
 );
 CREATE INDEX IF NOT EXISTS idx_inventory_tenant_category ON inventory (tenant_id, category, deleted_at);
-CREATE INDEX IF NOT EXISTS idx_inventory_code ON inventory (code);
-CREATE INDEX IF NOT EXISTS idx_inventory_name ON inventory (name);
+CREATE INDEX IF NOT EXISTS idx_inventory_code ON inventory (tenant_id, code);
+CREATE INDEX IF NOT EXISTS idx_inventory_name ON inventory (tenant_id, name);
 
 CREATE TABLE IF NOT EXISTS borrowing_sessions (
   id SERIAL PRIMARY KEY,
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS borrowing_sessions (
   report_no TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_sessions_date ON borrowing_sessions (session_date);
+CREATE INDEX IF NOT EXISTS idx_sessions_date ON borrowing_sessions (tenant_id, session_date);
 CREATE INDEX IF NOT EXISTS idx_borrowing_sessions_tenant ON borrowing_sessions (tenant_id);
 
 CREATE TABLE IF NOT EXISTS borrowing_items (
@@ -100,8 +100,8 @@ CREATE TABLE IF NOT EXISTS borrowing_items (
   damaged INTEGER NOT NULL DEFAULT 0,
   notes TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_items_session ON borrowing_items (session_id);
-CREATE INDEX IF NOT EXISTS idx_borrowing_items_inventory ON borrowing_items (inventory_id);
+CREATE INDEX IF NOT EXISTS idx_items_session ON borrowing_items (tenant_id, session_id);
+CREATE INDEX IF NOT EXISTS idx_borrowing_items_inventory ON borrowing_items (tenant_id, inventory_id);
 CREATE INDEX IF NOT EXISTS idx_borrowing_items_tenant ON borrowing_items (tenant_id);
 
 CREATE TABLE IF NOT EXISTS material_requests (
@@ -121,8 +121,8 @@ CREATE TABLE IF NOT EXISTS material_requests (
   decided_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_material_requests_teacher ON material_requests (teacher_id, status);
-CREATE INDEX IF NOT EXISTS idx_material_requests_status ON material_requests (status);
+CREATE INDEX IF NOT EXISTS idx_material_requests_teacher ON material_requests (tenant_id, teacher_id, status);
+CREATE INDEX IF NOT EXISTS idx_material_requests_status ON material_requests (tenant_id, status);
 CREATE INDEX IF NOT EXISTS idx_material_requests_tenant ON material_requests (tenant_id);
 
 CREATE TABLE IF NOT EXISTS material_request_items (
@@ -132,7 +132,7 @@ CREATE TABLE IF NOT EXISTS material_request_items (
   inventory_id INTEGER NOT NULL REFERENCES inventory(id),
   quantity INTEGER NOT NULL CHECK (quantity > 0)
 );
-CREATE INDEX IF NOT EXISTS idx_material_request_items_request ON material_request_items (request_id);
+CREATE INDEX IF NOT EXISTS idx_material_request_items_request ON material_request_items (tenant_id, request_id);
 
 CREATE TABLE IF NOT EXISTS schedules (
   id SERIAL PRIMARY KEY,
@@ -147,7 +147,7 @@ CREATE TABLE IF NOT EXISTS schedules (
   status TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','done','cancelled')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_schedules_slot ON schedules (day_of_week, start_time);
+CREATE INDEX IF NOT EXISTS idx_schedules_slot ON schedules (tenant_id, day_of_week, start_time);
 CREATE INDEX IF NOT EXISTS idx_schedules_tenant ON schedules (tenant_id);
 
 CREATE TABLE IF NOT EXISTS qc_checks (
@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS qc_checks (
   notes TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_qc_date ON qc_checks (check_date);
+CREATE INDEX IF NOT EXISTS idx_qc_date ON qc_checks (tenant_id, check_date);
 CREATE INDEX IF NOT EXISTS idx_qc_tenant ON qc_checks (tenant_id);
 
 CREATE TABLE IF NOT EXISTS experiments (
@@ -176,7 +176,7 @@ CREATE TABLE IF NOT EXISTS experiments (
   notes TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_experiments_stage ON experiments (stage);
+CREATE INDEX IF NOT EXISTS idx_experiments_stage ON experiments (tenant_id, stage);
 CREATE INDEX IF NOT EXISTS idx_experiments_tenant ON experiments (tenant_id);
 
 CREATE TABLE IF NOT EXISTS stock_movements (
@@ -192,8 +192,8 @@ CREATE TABLE IF NOT EXISTS stock_movements (
   username TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_movements_date ON stock_movements (movement_date);
-CREATE INDEX IF NOT EXISTS idx_movements_item ON stock_movements (item_id);
+CREATE INDEX IF NOT EXISTS idx_movements_date ON stock_movements (tenant_id, movement_date);
+CREATE INDEX IF NOT EXISTS idx_movements_item ON stock_movements (tenant_id, item_id);
 CREATE INDEX IF NOT EXISTS idx_stock_movements_tenant ON stock_movements (tenant_id);
 
 CREATE TABLE IF NOT EXISTS activity_log (
@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS activity_log (
   details TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_log (created_at);
+CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_log (tenant_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_activity_tenant ON activity_log (tenant_id);
 
 CREATE TABLE IF NOT EXISTS item_aliases (
@@ -214,9 +214,9 @@ CREATE TABLE IF NOT EXISTS item_aliases (
   inventory_id INTEGER NOT NULL REFERENCES inventory(id) ON DELETE CASCADE,
   alias TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (inventory_id, alias)
+  UNIQUE (tenant_id, inventory_id, alias)
 );
-CREATE INDEX IF NOT EXISTS idx_aliases_item ON item_aliases (inventory_id);
+CREATE INDEX IF NOT EXISTS idx_aliases_item ON item_aliases (tenant_id, inventory_id);
 
 CREATE TABLE IF NOT EXISTS app_settings (
   tenant_id UUID NOT NULL REFERENCES institutions(id),
