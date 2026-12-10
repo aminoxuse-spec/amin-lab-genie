@@ -65,8 +65,8 @@
               '<p class="muted">' + esc(request.session_date) + ' · ' + esc(request.start_time) + ' → ' + esc(request.end_time) +
               ' · ' + esc(request.class_name) + ' · ' + esc(request.subject) + '</p>' +
               (items ? '<ul class="muted u-line-height-1-8-padding-inline-start-1-1rem">' + items + '</ul>' : '') +
-              (request.notes ? '<p class="muted">ملاحظات الأستاذ: ' + esc(request.notes) + '</p>' : '') +
-              (request.admin_note ? '<p class="muted">ملاحظة المدير: ' + esc(request.admin_note) + '</p>' : '') +
+              (request.notes ? '<p class="muted"><span>ملاحظات الأستاذ:</span> ' + esc(request.notes) + '</p>' : '') +
+              (request.admin_note ? '<p class="muted"><span>ملاحظة المدير:</span> ' + esc(request.admin_note) + '</p>' : '') +
               actions +
               '</article>';
           }).join('');

@@ -36,7 +36,7 @@
           '<div class="movement-main"><strong>' + App.escape(movement.item_name) + '</strong>' +
           '<small>' + App.escape(fmtMovementDate(movement.movement_date)) + (movement.reason ? ' · ' + App.escape(movement.reason) : '') + '</small></div>' +
           '<div class="movement-side"><span class="movement-badge ' + meta.className + '">' + sign + quantity + ' ' + meta.label + '</span>' +
-          '<small>الرصيد: ' + movement.balance_after + ' ' + App.escape(movement.unit || '') + '</small></div>' +
+          '<small><span>الرصيد:</span> ' + movement.balance_after + ' ' + App.escape(movement.unit || '') + '</small></div>' +
           '</article>'
         );
       })
