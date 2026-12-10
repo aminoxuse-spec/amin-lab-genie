@@ -9,6 +9,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon.png" />
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="/mobile/mobile.css" />
+    <script src="/i18n.js"></script>
+    <script src="/app.js"></script>
   </head>
   <body>
     <header class="appbar">
@@ -16,6 +18,11 @@
         <h1>تطبيق الأساتذة <small id="userLine">طلب الوسائل والإعارة</small></h1>
       </div>
       <button class="iconbtn" type="button" id="refreshBtn" title="تحديث">⟳</button>
+      <select id="langSelect" class="iconbtn" aria-label="اللغة">
+        <option value="ar">العربية</option>
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+      </select>
       <button class="iconbtn" type="button" id="logoutBtn" title="خروج">⎋</button>
     </header>
 

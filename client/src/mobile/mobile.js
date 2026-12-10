@@ -18,7 +18,7 @@
     administration: 'إدارة',
   };
 
-  function roleLabel(role) { return ROLE_LABEL[role] || ROLE_LABEL.teacher; }
+  function roleLabel(role) { return (window.App && typeof App.t === 'function') ? App.t(ROLE_LABEL[role] || ROLE_LABEL.teacher) : (ROLE_LABEL[role] || ROLE_LABEL.teacher); }
 
   var state = {
     token: '',
@@ -113,7 +113,7 @@
     var username = $('username').value.trim();
     var password = $('password').value;
     var server = $('serverUrl').value.trim();
-    if (!username || !password) { toast('أدخل اسم المستخدم وكلمة المرور', true); return; }
+    if (!username || !password) { toast((window.App && App.t) ? App.t('أدخل اسم المستخدم وكلمة المرور') : 'أدخل اسم المستخدم وكلمة المرور', true); return; }
     if (server) state.base = server;
     $('loginBtn').disabled = true;
     api('/api/auth/login', { method: 'POST', body: { username: username, password: password } })
@@ -178,7 +178,7 @@
         : '';
       return '<article class="card">' +
         '<div class="req-head"><strong>' + escapeHtml(request.class_name) + ' · ' + escapeHtml(request.subject) + '</strong>' +
-        '<span class="badge ' + request.status + '">' + STATUS_LABEL[request.status] + '</span></div>' +
+        '<span class="badge ' + request.status + '">' + ((window.App && typeof App.t === 'function') ? App.t(STATUS_LABEL[request.status]) : STATUS_LABEL[request.status]) + '</span></div>' +
         '<div class="muted">' + escapeHtml(request.session_date) + ' · ' + escapeHtml(request.start_time) + ' → ' + escapeHtml(request.end_time) + '</div>' +
         (items ? '<ul class="items">' + items + '</ul>' : '') +
         decision +
@@ -192,7 +192,7 @@
       button.addEventListener('click', function () {
         if (!confirm('إلغاء هذا الطلب؟')) return;
         api('/api/requests/' + button.getAttribute('data-cancel') + '/cancel', { method: 'POST' })
-          .then(function () { toast('أُلغي الطلب'); loadRequests(); })
+          .then(function () { toast((window.App && App.t) ? App.t('أُلغي الطلب') : 'أُلغي الطلب'); loadRequests(); })
           .catch(function (error) { toast(error.message, true); });
       });
     });
@@ -295,7 +295,7 @@
         var input = body.querySelector('[data-stock="' + id + '"]');
         var value = Number(input.value);
         if (!Number.isInteger(value) || value < 0) {
-          toast('أدخل كمية صحيحة (0 أو أكثر)', true);
+          toast((window.App && App.t) ? App.t('أدخل كمية صحيحة (0 أو أكثر)') : 'أدخل كمية صحيحة (0 أو أكثر)', true);
           return;
         }
         button.disabled = true;
@@ -314,7 +314,7 @@
                 return row.id === id ? data.item : row;
               });
             }
-            toast('تم تحديث كمية الجرد');
+            toast((window.App && App.t) ? App.t('تم تحديث كمية الجرد') : 'تم تحديث كمية الجرد');
             renderStock();
             renderItems();
             updateSummary();
@@ -342,7 +342,7 @@
 
   function submitRequest() {
     var lines = selectedLines();
-    if (!lines.length) { toast('اختر وسيلة واحدة على الأقل', true); return; }
+    if (!lines.length) { toast((window.App && App.t) ? App.t('اختر وسيلة واحدة على الأقل') : 'اختر وسيلة واحدة على الأقل', true); return; }
     var payload = {
       session_date: $('reqDate').value,
       start_time: $('reqStart').value,
@@ -352,14 +352,14 @@
       notes: $('reqNotes').value.trim(),
       items: lines.map(function (line) { return { inventory_id: line.id, quantity: line.quantity }; }),
     };
-    if (!payload.session_date) { toast('حدّد التاريخ', true); return; }
-    if (!payload.class_name) { toast('أدخل القسم', true); return; }
-    if (payload.start_time >= payload.end_time) { toast('وقت البداية يجب أن يسبق النهاية', true); return; }
+    if (!payload.session_date) { toast((window.App && App.t) ? App.t('حدّد التاريخ') : 'حدّد التاريخ', true); return; }
+    if (!payload.class_name) { toast((window.App && App.t) ? App.t('أدخل القسم') : 'أدخل القسم', true); return; }
+    if (payload.start_time >= payload.end_time) { toast((window.App && App.t) ? App.t('وقت البداية يجب أن يسبق النهاية') : 'وقت البداية يجب أن يسبق النهاية', true); return; }
 
     $('submitBtn').disabled = true;
     api('/api/requests', { method: 'POST', body: payload })
       .then(function () {
-        toast('تم إرسال الطلب إلى المدير');
+        toast((window.App && App.t) ? App.t('تم إرسال الطلب إلى المدير') : 'تم إرسال الطلب إلى المدير');
         state.selected = {};
         $('reqNotes').value = '';
         renderItems();
@@ -386,6 +386,14 @@
     $('password').addEventListener('keydown', function (event) { if (event.key === 'Enter') login(); });
     $('logoutBtn').addEventListener('click', logout);
     $('refreshBtn').addEventListener('click', function () { loadRequests(); loadItems(); });
+    var langSelect = $('langSelect');
+    if (langSelect) {
+      try { langSelect.value = (window.App && App.lang) || 'ar'; } catch (error) { langSelect.value = 'ar'; }
+      langSelect.addEventListener('change', function () {
+        if (window.App && typeof App.setLang === 'function') App.setLang(langSelect.value);
+        else { try { localStorage.setItem('amin_lang', langSelect.value); } catch (e) {} location.reload(); }
+      });
+    }
     $('itemSearch').addEventListener('input', renderItems);
     $('stockSearch').addEventListener('input', renderStock);
     $('submitBtn').addEventListener('click', submitRequest);
