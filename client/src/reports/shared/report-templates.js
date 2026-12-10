@@ -35,7 +35,7 @@
         '<div class="muted">' + escape(options.subtitle || 'نظام إدارة مختبر العلوم') + '</div>' +
         '</div></div><div class="report-meta">' +
         '<div>الفترة: <strong>' + escape(options.period) + '</strong></div>' +
-        '<div>أُنشئ في: ' + escape(new Date().toLocaleString('ar-MA')) + '</div>' +
+        '<div><span>أُنشئ في:</span> ' + escape(new Date().toLocaleString('ar-MA')) + '</div>' +
         '<div>المستخدم: ' + escape((App.user || {}).full_name || '—') + '</div>' +
         '</div></header>'
       );
