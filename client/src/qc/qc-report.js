@@ -21,9 +21,9 @@
     var host = document.getElementById('stats');
     if (!host) return;
     host.innerHTML =
-      '<div class="stat"><span>مؤشر الجودة</span><strong>' + summary.qualityRate + '%</strong><small>' + summary.totalChecks + ' فحص مسجل</small></div>' +
+      '<div class="stat"><span>مؤشر الجودة</span><strong>' + summary.qualityRate + '%</strong><small>' + summary.totalChecks + ' <span>فحص مسجل</span></small></div>' +
       '<div class="stat ' + (summary.issues ? 'warn' : 'ok') + '"><span>نتائج غير سليمة</span><strong>' + summary.issues + '</strong><small>تحتاج متابعة</small></div>' +
-      '<div class="stat ' + (summary.lowStock ? 'warn' : 'ok') + '"><span>تحت الحد الأدنى</span><strong>' + summary.lowStock + '</strong><small>من ' + summary.total + ' صنف</small></div>' +
+      '<div class="stat ' + (summary.lowStock ? 'warn' : 'ok') + '"><span>تحت الحد الأدنى</span><strong>' + summary.lowStock + '</strong><small><span>من</span> ' + summary.total + ' <span>صنف</span></small></div>' +
       '<div class="stat ' + (summary.expiring ? 'danger' : 'ok') + '"><span>قاربت الصلاحية</span><strong>' + summary.expiring + '</strong><small>خلال 60 يوماً</small></div>';
   }
 
