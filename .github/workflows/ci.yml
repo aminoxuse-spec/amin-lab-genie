@@ -40,3 +40,7 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # يطبّق مخطط Postgres والترحيل على PGlite ويتحقق من الأعداد والفهارس
+      - name: Postgres schema and migration
+        run: npm run check:pg
