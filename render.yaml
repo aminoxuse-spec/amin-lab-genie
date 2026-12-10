@@ -1,0 +1,35 @@
+# بنية Render — بيئة staging فقط في المرحلة 1.
+# الإنتاج يُضاف كخدمة ثانية (فرع/قاعدة/أسرار مستقلة) في المرحلة 8.
+#
+# الاستعمال: Render ← New ← Blueprint ← اختر المستودع. سيقرأ هذا الملف.
+# الأسرار (ADMIN_PASSWORD وTEACHER_PASSWORD) تُدخل من لوحة Render ولا تُودَع.
+services:
+  - type: web
+    name: amin-lab-staging
+    runtime: node
+    plan: starter
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci --no-audit --no-fund && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: APP_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: TEACHER_PASSWORD
+        sync: false
+      - key: TRIAL_DAYS
+        value: 30
+    disk:
+      name: aminlab-staging-data
+      mountPath: /var/data
+      sizeGB: 5

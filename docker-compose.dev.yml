@@ -1,0 +1,33 @@
+# قاعدة بيانات التطوير — هدف الترحيل في المرحلة 4.
+# لا تُستخدم بعد في الكود (الخادم ما زال SQLite)، لكنها تجهّز بيئة staging
+# حتى لا تُكتب ميزات المرحلتين 2–3 على محرك لا يطابق الإنتاج.
+#
+#   npm run db:dev:up     تشغيل
+#   npm run db:dev:down   إيقاف (البيانات تبقى في الحجم)
+#
+# الاتصال من الخادم مستقبلاً:
+#   postgresql://aminlab:aminlab_dev_only@127.0.0.1:5433/aminlab_dev
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aminlab-dev-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aminlab_dev
+      POSTGRES_USER: aminlab
+      POSTGRES_PASSWORD: aminlab_dev_only
+      # مقارنة نصية عربية متوقعة في البحث والفرز
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
+    ports:
+      # 5433 حتى لا يتعارض مع أي Postgres محلي على 5432
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - aminlab_dev_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U aminlab -d aminlab_dev']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  aminlab_dev_pg:
