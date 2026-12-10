@@ -15,6 +15,7 @@ import settingsRoutes from './routes/settings.ts';
 import appUpdateRoutes from './routes/appUpdate.ts';
 import importRoutes from './routes/import.ts';
 import requestRoutes from './routes/requests.ts';
+import adminRoutes from './routes/admin.ts';
 import { institution as institutionPublic, institutionLogo } from './controllers/settingsController.ts';
 
 export function createApp(): express.Express {
@@ -72,6 +73,8 @@ export function createApp(): express.Express {
   // مسارات الإعدادات تبقى متاحة دائماً حتى يتمكن المدير من تفعيل الترخيص
   app.use('/api/settings', settingsRoutes);
   app.use('/api/app', appUpdateRoutes);
+  // إشراف المنصة (المدير العام) — لا يعتمد على ترخيص المكتب المحلي
+  app.use('/api/admin', adminRoutes);
   app.use('/api/import', requireLicense, importRoutes);
   app.use('/api/requests', requireLicense, requestRoutes);
   app.use('/api/inventory', requireLicense, inventoryRoutes);
