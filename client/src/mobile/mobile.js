@@ -386,6 +386,14 @@
     $('password').addEventListener('keydown', function (event) { if (event.key === 'Enter') login(); });
     $('logoutBtn').addEventListener('click', logout);
     $('refreshBtn').addEventListener('click', function () { loadRequests(); loadItems(); });
+    var langSelect = $('langSelect');
+    if (langSelect) {
+      try { langSelect.value = (window.App && App.lang) || 'ar'; } catch (error) { langSelect.value = 'ar'; }
+      langSelect.addEventListener('change', function () {
+        if (window.App && typeof App.setLang === 'function') App.setLang(langSelect.value);
+        else { try { localStorage.setItem('amin_lang', langSelect.value); } catch (e) {} location.reload(); }
+      });
+    }
     $('itemSearch').addEventListener('input', renderItems);
     $('stockSearch').addEventListener('input', renderStock);
     $('submitBtn').addEventListener('click', submitRequest);

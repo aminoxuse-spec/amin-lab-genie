@@ -26,6 +26,7 @@
     "test": "node --test tests/unit/*.test.ts tests/integration/*.test.ts",
     "backup": "node --input-type=module -e \"import('./server/src/utils/backup.ts').then(m => console.log(m.createBackup()))\"",
     "db:schema:pg": "node scripts/apply-postgres-schema.mjs",
+    "check:pg": "node scripts/check-postgres.mjs",
     "db:migrate:pg": "node scripts/migrate-sqlite-to-postgres.mjs",
     "icons": "node scripts/make-icons.mjs",
     "license": "node scripts/make-license.mjs",

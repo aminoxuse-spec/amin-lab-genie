@@ -201,7 +201,7 @@
       (directorate ? App.escape(directorate) : '&nbsp;') + '</p>' +
       '<p class="weekly-school" id="weeklySchool">' +
       (school ? App.escape(school) : '&nbsp;') + '</p>' +
-      '<p class="weekly-number">الرقم « ' + App.escape(number || '.....') + ' ..... ' +
+      '<p class="weekly-number"><span>الرقم «</span> ' + App.escape(number || '.....') + ' ..... ' +
       App.escape(schoolYear) + '</p>' +
       '<h1 class="weekly-title">التقرير الأسبوعي للمخبر</h1>' +
       '<p class="weekly-period">من ' + shortDate(data.start) + ' إلى ' + shortDate(periodEnd) + '</p>' +

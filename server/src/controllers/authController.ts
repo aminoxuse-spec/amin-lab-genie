@@ -7,6 +7,14 @@ import type { UserRole } from '../utils/security.ts';
 import { logger } from '../utils/logger.ts';
 import { forgetInitialPassword } from '../utils/firstRunCredentials.ts';
 import { DEFAULT_TENANT_ID } from '../tenant.ts';
+import { HttpError } from '../middleware/validation.ts';
+
+/** المدير العام وحده يمنح دور super_admin أو يعدّل حساباً به. */
+function guardSuperAdmin(currentRole: UserRole | undefined, targetRole?: UserRole): void {
+  if ((targetRole === 'super_admin' || currentRole === 'super_admin') && currentRole !== 'super_admin') {
+    throw new HttpError(403, 'دور المدير العام يُدار من إشراف المنصة فقط');
+  }
+}
 
 export function login(req: Request, res: Response): void {
   const { username, password, institution } = req.body as {
@@ -86,7 +94,10 @@ export function update(req: Request, res: Response): void {
     res.status(404).json({ error: 'المستخدم غير موجود' });
     return;
   }
+  const current = (req as AuthedRequest).currentUser;
+  guardSuperAdmin(current?.role, target.role === 'super_admin' ? 'super_admin' : undefined);
   const body = req.body as { full_name: string; role: UserRole; phone?: string; specialty?: string; password?: string };
+  guardSuperAdmin(current?.role, body.role);
   if (body.password) {
     updatePassword(id, hashPassword(body.password));
     forgetInitialPassword(target.username);
@@ -113,10 +124,12 @@ export function remove(req: Request, res: Response): void {
     res.status(409).json({ error: 'لا يمكنك حذف حسابك الحالي' });
     return;
   }
-  if (!findById(id)) {
+  const target = findById(id);
+  if (!target) {
     res.status(404).json({ error: 'المستخدم غير موجود' });
     return;
   }
+  guardSuperAdmin(current?.role, target.role === 'super_admin' ? 'super_admin' : undefined);
   try {
     deleteUser(id);
   } catch (error) {
@@ -128,6 +141,7 @@ export function remove(req: Request, res: Response): void {
 }
 
 export function create(req: Request, res: Response): void {
+  const current = (req as AuthedRequest).currentUser;
   const body = req.body as {
     username?: string;
     full_name?: string;
@@ -136,6 +150,7 @@ export function create(req: Request, res: Response): void {
     specialty?: string;
     password?: string;
   };
+  guardSuperAdmin(current?.role, body.role);
   if (findByUsername(body.username ?? '')) {
     res.status(409).json({ error: 'اسم المستخدم مستعمل مسبقاً' });
     return;
