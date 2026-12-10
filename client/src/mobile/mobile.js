@@ -18,7 +18,7 @@
     administration: 'إدارة',
   };
 
-  function roleLabel(role) { return ROLE_LABEL[role] || ROLE_LABEL.teacher; }
+  function roleLabel(role) { return (window.App && typeof App.t === 'function') ? App.t(ROLE_LABEL[role] || ROLE_LABEL.teacher) : (ROLE_LABEL[role] || ROLE_LABEL.teacher); }
 
   var state = {
     token: '',
@@ -178,7 +178,7 @@
         : '';
       return '<article class="card">' +
         '<div class="req-head"><strong>' + escapeHtml(request.class_name) + ' · ' + escapeHtml(request.subject) + '</strong>' +
-        '<span class="badge ' + request.status + '">' + STATUS_LABEL[request.status] + '</span></div>' +
+        '<span class="badge ' + request.status + '">' + ((window.App && typeof App.t === 'function') ? App.t(STATUS_LABEL[request.status]) : STATUS_LABEL[request.status]) + '</span></div>' +
         '<div class="muted">' + escapeHtml(request.session_date) + ' · ' + escapeHtml(request.start_time) + ' → ' + escapeHtml(request.end_time) + '</div>' +
         (items ? '<ul class="items">' + items + '</ul>' : '') +
         decision +
