@@ -154,6 +154,29 @@ test('المدير يبطل جلسات مستخدم آخر', async () => {
   assert.equal(stale.status, 401);
 });
 
+test('خمس محاولات فاشلة تقفل الحساب مؤقتاً', async () => {
+  const created = await call('/api/auth/users', {
+    method: 'POST',
+    auth: managerToken,
+    body: { username: 'lockme', full_name: 'حساب القفل', role: 'teacher', password: 'lock-pass-12' },
+  });
+  assert.ok(created.status === 200 || created.status === 201);
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const failed = await call('/api/auth/login', {
+      method: 'POST',
+      body: { username: 'lockme', password: 'wrong-pass' },
+    });
+    assert.equal(failed.status, 401);
+  }
+
+  const locked = await call('/api/auth/login', {
+    method: 'POST',
+    body: { username: 'lockme', password: 'lock-pass-12' },
+  });
+  assert.equal(locked.status, 429);
+});
+
 test('إبطال الجلسات يوقف الرمز القديم ويسمح بدخول جديد', async () => {
   const me = await call('/api/auth/me', { auth: managerToken });
   assert.equal(me.status, 200);

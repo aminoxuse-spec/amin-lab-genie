@@ -1370,6 +1370,12 @@
       "إبطال الجلسات": "Révoquer les sessions",
       "إبطال كل جلسات هذا المستخدم؟": "Révoquer toutes les sessions de cet utilisateur ?",
       "تم إبطال جلسات المستخدم": "Sessions de l'utilisateur révoquées",
+      "نشاط آخر ١٤ يوماً": "Activité des 14 derniers jours",
+      "آخر الأخطاء": "Dernières erreurs",
+      "لا توجد أخطاء حديثة": "Aucune erreur récente",
+      "دخول فاشل": "Connexion échouée",
+      "خطأ خادم": "Erreur du serveur",
+      "دخول مقفل مؤقتاً": "Connexion bloquée temporairement",
     },
     en: {
       "\" aria-label=\"الكمية المرجعة\" />": "\" aria-label=\"Returned Quantity\" />",
@@ -2740,6 +2746,12 @@
       "إبطال الجلسات": "Revoke sessions",
       "إبطال كل جلسات هذا المستخدم؟": "Revoke all sessions of this user?",
       "تم إبطال جلسات المستخدم": "User sessions revoked",
+      "نشاط آخر ١٤ يوماً": "Activity in the last 14 days",
+      "آخر الأخطاء": "Recent errors",
+      "لا توجد أخطاء حديثة": "No recent errors",
+      "دخول فاشل": "Failed sign-in",
+      "خطأ خادم": "Server error",
+      "دخول مقفل مؤقتاً": "Sign-in temporarily locked",
     },
   };
 })();

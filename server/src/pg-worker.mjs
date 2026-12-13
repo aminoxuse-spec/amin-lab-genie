@@ -18,8 +18,14 @@ const bytes = new Uint8Array(buffer);
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 
-const client = new Client({ connectionString });
-await client.connect();
+const client = new Client({ connectionString, connectionTimeoutMillis: 5000 });
+// فشل الاتصال يُبلَّغ فوراً بدل انتظار مهلة الاستعلام.
+try {
+  await client.connect();
+} catch (error) {
+  reply({ ok: false, error: 'connect failed: ' + (error instanceof Error ? error.message : String(error)) });
+  process.exit(1);
+}
 
 function reply(payload) {
   const out = encoder.encode(JSON.stringify(payload));

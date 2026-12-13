@@ -373,6 +373,21 @@
     isAdmin: function () {
       return !!App.user && (App.user.role === 'lab_manager' || App.user.role === 'super_admin');
     },
+    /** نسخة من مصفوفة صلاحيات الخادم (server/src/utils/security.ts). */
+    PERMISSIONS: {
+      super_admin: ['institutions.manage', 'users.manage', 'inventory.write', 'inventory.read', 'borrowing.write', 'borrowing.read', 'requests.decide', 'requests.create', 'reports.export', 'settings.write', 'audit.read'],
+      lab_manager: ['users.manage', 'inventory.write', 'inventory.read', 'borrowing.write', 'borrowing.read', 'requests.decide', 'requests.create', 'reports.export', 'settings.write', 'audit.read'],
+      teacher: ['inventory.read', 'borrowing.read', 'borrowing.write', 'requests.create', 'reports.export'],
+      administration: ['inventory.read', 'borrowing.read', 'requests.create', 'reports.export', 'audit.read']
+    },
+    can: function (permission) {
+      var role = (App.user && App.user.role) || 'teacher';
+      return (App.PERMISSIONS[role] || []).indexOf(permission) !== -1;
+    },
+    /** دور الإدارة يرى التقارير فقط ولا يعدّل البيانات. */
+    isReadOnly: function () {
+      return !!App.user && App.user.role === 'administration';
+    },
     roleLabel: function (role) {
       var key = 'roles.' + (role || 'teacher');
       var label = App.t(key);
@@ -1003,6 +1018,10 @@
 
       if (sidebar) {
         var allowed = NAV.filter(function (item) { return !item.role || (user && user.role === item.role); });
+        if (user && user.role === 'administration') {
+          var READ_ONLY_PAGES = ['dashboard', 'reports', 'movements', 'safety', 'chemicals', 'glassware', 'apparatus'];
+          allowed = allowed.filter(function (item) { return READ_ONLY_PAGES.indexOf(item.key) !== -1; });
+        }
         var mainLinks = allowed.filter(function (item) { return !item.group; }).map(navLink).join('');
         var extraLinks = allowed.filter(function (item) { return item.group === 'extra'; }).map(navLink).join('');
         sidebar.innerHTML =

@@ -39,7 +39,8 @@
     "set-password": "node scripts/set-password.mjs",
     "apk:publish": "node scripts/publish-apk.mjs --build",
     "apk:publish:only": "node scripts/publish-apk.mjs",
-    "check:pg-runtime": "node scripts/check-postgres-runtime.mjs"
+    "check:pg-runtime": "node scripts/check-postgres-runtime.mjs",
+    "db:restore:pg": "node scripts/restore-pg-backup.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

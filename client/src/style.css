@@ -451,6 +451,11 @@ tbody tr.selected { background: var(--primary-soft); box-shadow: inset 3px 0 0 v
 .modal-box { background: var(--card); border-radius: 20px; width: min(620px, 96vw); max-height: 90vh; overflow: auto; padding: 1.3rem; box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.6); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
 
+.chart { width: 100%; height: auto; display: block; }
+.chart-bar { fill: var(--primary, #0f766e); }
+.chart-label { font-size: 9px; fill: var(--muted); }
+.list-reset { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+
 .toast-wrap { position: fixed; bottom: 1.1rem; inset-inline-start: 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; z-index: 120; max-width: 92vw; }
 .toast { background: #0f172a; color: #fff; padding: 0.6rem 1rem; border-radius: 12px; font-size: 0.85rem; box-shadow: var(--shadow); }
 .toast.error { background: var(--danger); }

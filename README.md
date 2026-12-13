@@ -228,6 +228,16 @@ client/src/assets/icons/logo.png
 
 Copy [.env.example](.env.example) to `.env` and set the values before distribution.
 
+### PostgreSQL
+
+With `DATABASE_URL` set, the server applies `schema.postgres.sql` once and records it in `schema_migrations`, then applies every file in `server/src/migrations/` once. Backups use `pg_dump`; restore with:
+
+```bash
+npm run db:restore:pg -- path/to/amin-lab-genie-*.sql --yes
+```
+
+Check the runtime against a temporary PGlite database with `npm run check:pg-runtime`, or against your own server by exporting `DATABASE_URL` first.
+
 ---
 
 ## 📦 Windows distribution and installation

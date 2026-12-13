@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { bumpTokenVersion, createUser, deleteUser, findByUsername, findById, listUsers, tokenVersion, updatePassword, updateUser } from '../models/User.ts';
-import { logActivity } from '../models/Activity.ts';
+import { countRecentFailures, logActivity } from '../models/Activity.ts';
 import { findInstitutionById, findInstitutionBySlug } from '../models/Institution.ts';
 import { hashPassword, signToken, verifyPassword } from '../utils/security.ts';
 import type { AuthedRequest } from '../middleware/auth.ts';
@@ -36,6 +36,16 @@ export function login(req: Request, res: Response): void {
       );
     }
     res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
+    return;
+  }
+
+  // قفل مؤقت بعد ٥ محاولات فاشلة خلال ١٥ دقيقة، معتمداً على سجل التدقيق.
+  const failures = username ? countRecentFailures(username, 15, tenant.id) : 0;
+  if (failures >= 5) {
+    runWithTenant(tenant, () =>
+      logActivity(undefined, 'دخول مقفل مؤقتاً', `المستخدم: ${String(username ?? '').slice(0, 40)}`),
+    );
+    res.status(429).json({ error: 'محاولات دخول كثيرة على هذا الحساب. أعد المحاولة بعد ١٥ دقيقة.' });
     return;
   }
 

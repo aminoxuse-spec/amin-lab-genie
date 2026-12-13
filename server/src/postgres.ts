@@ -48,6 +48,7 @@ export function toPostgresDialect(sql: string): string {
   sql = rewriteScalarMinMax(sql);
   let out = sql
     .replace(/datetime\(\s*'now'\s*,\s*'localtime'\s*\)/gi, 'now()')
+    .replace(/datetime\(\s*'now'\s*,\s*\?\s*\)/gi, '(now() + ?::interval)')
     .replace(/datetime\(\s*'now'\s*\)/gi, 'now()')
     .replace(/date\(\s*'now'\s*,\s*\?\s*\)/gi, '(CURRENT_DATE + ?::interval)')
     .replace(/date\(\s*'now'\s*\)/gi, 'CURRENT_DATE')

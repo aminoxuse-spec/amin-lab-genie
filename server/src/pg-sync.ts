@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { Worker } from 'node:worker_threads';
 import { toPostgresSql, toPostgresDialect } from './postgres.ts';
 
@@ -89,8 +89,8 @@ export function createPgImpl(connectionString: string) {
   function runSql(sql: string, params: SqlParam[]): { changes: number; lastInsertRowid: number } {
     const text = toPostgresDialect(sql);
     const isInsert = /^\s*INSERT\s/i.test(text);
-    // app_settings مفتاحه مركّب (tenant_id, key) بلا عمود id.
-    const hasIdColumn = !/INSERT\s+INTO\s+app_settings/i.test(text);
+    // جداول بلا عمود id: app_settings مفتاحه مركّب، وschema_migrations مفتاحه نصي.
+    const hasIdColumn = !/INSERT\s+INTO\s+(app_settings|schema_migrations)\b/i.test(text);
     const wantsId = isInsert && hasIdColumn && !/RETURNING\s/i.test(text);
     const result = wantsId
       ? callWithCount({ sql: toPostgresSql(text + ' RETURNING id'), params })
@@ -127,9 +127,40 @@ export function createPgImpl(connectionString: string) {
     }
   }
 
-  // تطبيق المخطط مرة عند الإقلاع (كل الأوامر IF NOT EXISTS، فهي آمنة للتكرار).
-  const schema = readFileSync(new URL('./schema.postgres.sql', import.meta.url), 'utf8');
-  db.exec(schema);
+  /**
+   * ترحيلات مرقّمة: الجدول الأساسي يُطبّق مرة واحدة ويُسجّل، ثم كل ملف في
+   * migrations/ يُطبّق مرة واحدة داخل معاملة. لا نعتمد على IF NOT EXISTS وحده.
+   */
+  function migrate(): void {
+    db.exec(
+      'CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())',
+    );
+    const applied = new Set(select('SELECT id FROM schema_migrations', []).map((row) => String(row.id)));
+
+    if (!applied.has('000_base_schema')) {
+      const schema = readFileSync(new URL('./schema.postgres.sql', import.meta.url), 'utf8');
+      transaction(() => {
+        db.exec(schema);
+        run('INSERT INTO schema_migrations (id) VALUES (?)', '000_base_schema');
+      });
+    }
+
+    const dir = new URL('./migrations/', import.meta.url);
+    if (!existsSync(dir)) return;
+    const files = readdirSync(dir)
+      .filter((name) => name.endsWith('.sql'))
+      .sort();
+    for (const name of files) {
+      if (applied.has(name)) continue;
+      const sql = readFileSync(new URL(name, dir), 'utf8');
+      transaction(() => {
+        db.exec(sql);
+        run('INSERT INTO schema_migrations (id) VALUES (?)', name);
+      });
+    }
+  }
+
+  migrate();
 
   return { db, allRows, oneRow, run, transaction };
 }

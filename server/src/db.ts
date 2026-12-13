@@ -33,7 +33,14 @@ export const PG_MODE = Boolean(DATABASE_URL);
 let impl: Impl;
 if (PG_MODE) {
   logger.info('قاعدة البيانات: PostgreSQL');
-  impl = createPgImpl(DATABASE_URL) as Impl;
+  try {
+    impl = createPgImpl(DATABASE_URL) as Impl;
+  } catch (error) {
+    logger.error('تعذّر الاتصال بقاعدة البيانات. تحقق من DATABASE_URL ومن تشغيل الخادم.', {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    process.exit(1);
+  }
 } else {
   impl = (await import('./db-sqlite.ts')) as unknown as Impl;
 }
@@ -43,3 +50,8 @@ export const allRows = impl.allRows;
 export const oneRow = impl.oneRow;
 export const run = impl.run;
 export const transaction = impl.transaction;
+
+/** يتحقق من الوصول إلى القاعدة قبل فتح المنفذ. يرمي خطأً برسالة واضحة عند الفشل. */
+export function checkDatabase(): void {
+  oneRow<{ ok: number }>('SELECT 1 AS ok');
+}

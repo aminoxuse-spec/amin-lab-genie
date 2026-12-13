@@ -25,6 +25,10 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   administration: ['inventory.read', 'borrowing.read', 'requests.create', 'reports.export', 'audit.read'],
 };
 
+export function rolePermissions(role: UserRole): Permission[] {
+  return ROLE_PERMISSIONS[role] ?? [];
+}
+
 export function hasPermission(role: UserRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
 }

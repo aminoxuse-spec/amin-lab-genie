@@ -4,6 +4,11 @@ import { HttpError } from './middleware/validation.ts';
 import { compress } from './middleware/compress.ts';
 import { requireLicense } from './middleware/license.ts';
 import { auditMutations } from './middleware/audit.ts';
+import { extractToken } from './middleware/auth.ts';
+import { verifyToken } from './utils/security.ts';
+import { findInstitutionById } from './models/Institution.ts';
+import { logActivity } from './models/Activity.ts';
+import { runWithTenant } from './tenant.ts';
 import { logger } from './utils/logger.ts';
 import authRoutes from './routes/auth.ts';
 import inventoryRoutes from './routes/inventory.ts';
@@ -136,11 +141,28 @@ export function createApp(): express.Express {
       res.status(400).json({ error: 'صيغة JSON غير صالحة' });
       return;
     }
+    const message = error instanceof Error ? error.message : String(error);
     logger.error('خطأ غير معالج', {
       path: req.originalUrl,
-      message: error instanceof Error ? error.message : String(error),
+      message,
       stack: error instanceof Error ? error.stack : undefined,
     });
+    // نسجّل الأخطاء في سجل التدقيق ليظهر آخرها في لوحة المنصة.
+    try {
+      const payload = verifyToken(extractToken(req));
+      const tenant = payload ? findInstitutionById(payload.tenant) : undefined;
+      if (payload && tenant) {
+        runWithTenant(tenant, () =>
+          logActivity(
+            { id: payload.sub, username: payload.username },
+            'خطأ خادم',
+            `${req.method} ${req.originalUrl.split('?')[0]} — ${message.slice(0, 180)}`,
+          ),
+        );
+      }
+    } catch {
+      // لا نُفشل الاستجابة بسبب السجل
+    }
     res.status(500).json({ error: 'خطأ داخلي في الخادم' });
   };
   app.use(errorHandler);

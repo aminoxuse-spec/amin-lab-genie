@@ -9,6 +9,8 @@
   }
 
   var statsNode = document.getElementById('stats');
+  var chartNode = document.getElementById('activityChart');
+  var errorsNode = document.getElementById('recentErrors');
   var bodyNode = document.getElementById('institutionsBody');
   var countNode = document.getElementById('institutionCount');
   var form = document.getElementById('createForm');
@@ -23,7 +25,57 @@
     );
   }
 
+  function renderChart(series) {
+    if (!chartNode) return;
+    var rows = Array.isArray(series) ? series : [];
+    if (!rows.length) {
+      chartNode.innerHTML = '<span class="muted">' + App.escape(App.t('لا توجد بيانات')) + '</span>';
+      return;
+    }
+    var max = Math.max.apply(null, rows.map(function (row) { return row.count; }).concat([1]));
+    var width = 280;
+    var height = 84;
+    var gap = 4;
+    var bar = (width - gap * (rows.length - 1)) / rows.length;
+    var bars = rows
+      .map(function (row, index) {
+        var h = row.count === 0 ? 1 : Math.max(2, Math.round((row.count / max) * (height - 8)));
+        var x = index * (bar + gap);
+        return '<rect class="chart-bar" x="' + x.toFixed(1) + '" y="' + (height - h) + '" width="' + bar.toFixed(1) + '" height="' + h + '"><title>' +
+          App.escape(row.date) + ': ' + row.count + '</title></rect>';
+      })
+      .join('');
+    chartNode.innerHTML =
+      '<svg class="chart" viewBox="0 0 ' + width + ' ' + (height + 14) + '" role="img" aria-label="' + App.escape(App.t('نشاط آخر ١٤ يوماً')) + '">' +
+      bars +
+      '<text class="chart-label" x="0" y="' + (height + 12) + '">' + App.escape(rows[0].date) + '</text>' +
+      '<text class="chart-label" x="' + width + '" y="' + (height + 12) + '" text-anchor="end">' + App.escape(rows[rows.length - 1].date) + '</text>' +
+      '</svg>';
+  }
+
+  function renderErrors(list) {
+    if (!errorsNode) return;
+    var rows = Array.isArray(list) ? list : [];
+    if (!rows.length) {
+      errorsNode.className = 'empty';
+      errorsNode.textContent = App.t('لا توجد أخطاء حديثة');
+      return;
+    }
+    errorsNode.className = '';
+    errorsNode.innerHTML =
+      '<ul class="list-reset">' +
+      rows
+        .map(function (row) {
+          return '<li class="u-font-size-85rem"><strong>' + App.escape(App.t(row.action)) + '</strong> — ' +
+            '<span class="muted">' + App.escape(String(row.details || '')) + '</span></li>';
+        })
+        .join('') +
+      '</ul>';
+  }
+
   function renderStats(stats) {
+    chartNode && renderChart(stats && stats.activity);
+    renderErrors(stats && stats.recent_errors);
     if (!statsNode) return;
     var i = stats.institutions || {};
     var u = stats.users || {};

@@ -1,4 +1,4 @@
-import { allRows, run } from '../db.ts';
+import { allRows, oneRow, run } from '../db.ts';
 import { currentTenantId } from '../tenant.ts';
 
 export type ActivityRow = {
@@ -32,6 +32,19 @@ export function listActivity(limit = 100): ActivityRow[] {
     currentTenantId(),
     limit,
   );
+}
+
+/** عدد محاولات الدخول الفاشلة لهذا الاسم خلال آخر دقائق. */
+export function countRecentFailures(username: string, minutes: number, tenantId: string = currentTenantId()): number {
+  const row = oneRow<{ total: number }>(
+    `SELECT COUNT(*) AS total FROM activity_log
+     WHERE tenant_id = ? AND action = 'دخول فاشل' AND details LIKE ?
+       AND created_at >= datetime('now', ?)`,
+    tenantId,
+    `%المستخدم: ${username}%`,
+    `-${minutes} minutes`,
+  );
+  return row?.total ?? 0;
 }
 
 export function clearActivity(): void {

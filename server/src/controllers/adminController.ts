@@ -30,8 +30,8 @@ export function list(_req: Request, res: Response): void {
 }
 
 /** إحصاءات كل المؤسسات — للقراءة في لوحة المنصة. */
-export function stats(_req: Request, res: Response): void {
-  res.json({ stats: platformStats() });
+export async function stats(_req: Request, res: Response): Promise<void> {
+  res.json({ stats: await platformStats() });
 }
 
 /**

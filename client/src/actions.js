@@ -18,6 +18,10 @@
       config = config || {};
 
       var allow = config.allow || {};
+      // دور الإدارة للقراءة فقط: نخفي كل أزرار التعديل والاستيراد والإضافة.
+      if (App.isReadOnly && App.isReadOnly()) {
+        allow = { import: false, add: false, edit: false, print: allow.print };
+      }
       var definitions = [
         { key: 'import', icon: 'import', label: config.importLabel || App.t('act.import'), handler: config.onImport || config.onImportClick },
         { key: 'print', icon: 'print', label: config.printLabel || App.t('act.print'), handler: config.onPrint },
