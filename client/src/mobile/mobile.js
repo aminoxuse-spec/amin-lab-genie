@@ -107,7 +107,7 @@
     var admin = Boolean(state.user && (state.user.role === 'lab_manager' || state.user.role === 'super_admin'));
     $('stockTab').hidden = !admin;
     if (!admin && state.view === 'stock') state.view = 'list';
-    $('userLine').textContent = (state.user && state.user.full_name ? state.user.full_name : 'أستاذ') +
+    $('userLine').textContent = (state.user && state.user.full_name ? state.user.full_name : t('أستاذ')) +
       (state.user ? ' · ' + roleLabel(state.user.role) : '');
     switchView('list');
     loadRequests();
@@ -154,7 +154,7 @@
 
   function loadRequests() {
     if (!state.token) return;
-    $('requestsBody').innerHTML = '<div class="empty">جارٍ التحميل…</div>';
+    $('requestsBody').innerHTML = '<div class="empty">' + t('جارٍ التحميل…') + '</div>';
     var query = state.filter ? '?status=' + encodeURIComponent(state.filter) : '';
     api('/api/requests' + query)
       .then(function (data) {
@@ -162,24 +162,24 @@
         renderRequests();
       })
       .catch(function (error) {
-        $('requestsBody').innerHTML = '<div class="empty">' + escapeHtml(error.message) + '</div>';
+        $('requestsBody').innerHTML = '<div class="empty">' + escapeHtml(t(error.message)) + '</div>';
       });
   }
 
   function renderRequests() {
     var body = $('requestsBody');
     if (!state.requests.length) {
-      body.innerHTML = '<div class="card"><div class="empty">لا توجد طلبات. استخدم «طلب جديد».</div></div>';
+      body.innerHTML = '<div class="card"><div class="empty">' + t('لا توجد طلبات. استخدم «طلب جديد»') + '</div></div>';
       return;
     }
     body.innerHTML = state.requests.map(function (request) {
       var items = (request.items || []).map(function (item) {
         return '<li>' + escapeHtml(item.name_ar || item.name) +
-          (item.owner_no ? ' <small class="muted">· جرد خاص ' + escapeHtml(item.owner_no) + '</small>' : '') +
+          (item.owner_no ? ' <small class="muted">· ' + t('جرد خاص') + ' ' + escapeHtml(item.owner_no) + '</small>' : '') +
           ' × ' + item.quantity + ' ' + escapeHtml(item.unit || '') + '</li>';
       }).join('');
       var decision = request.admin_note
-        ? '<p class="muted">ملاحظة المدير: ' + escapeHtml(request.admin_note) + '</p>'
+        ? '<p class="muted">' + t('ملاحظة المدير:') + ' ' + escapeHtml(request.admin_note) + '</p>'
         : '';
       return '<article class="card">' +
         '<div class="req-head"><strong>' + escapeHtml(request.class_name) + ' · ' + escapeHtml(request.subject) + '</strong>' +
@@ -188,7 +188,7 @@
         (items ? '<ul class="items">' + items + '</ul>' : '') +
         decision +
         (request.status === 'pending'
-          ? '<div class="u-margin-top-6rem"><button class="btn btn-danger btn-block" type="button" data-cancel="' + request.id + '">إلغاء الطلب</button></div>'
+          ? '<div class="u-margin-top-6rem"><button class="btn btn-danger btn-block" type="button" data-cancel="' + request.id + '">' + t('إلغاء الطلب') + '</button></div>'
           : '') +
         '</article>';
     }).join('');
@@ -226,7 +226,7 @@
     });
     var body = $('itemsBody');
     if (!list.length) {
-      body.innerHTML = '<div class="empty">لا نتائج.</div>';
+      body.innerHTML = '<div class="empty">' + t('لا نتائج.') + '</div>';
       return;
     }
     body.innerHTML = list.map(function (item) {
@@ -236,7 +236,7 @@
         '<input type="checkbox" data-pick="' + item.id + '"' + (picked ? ' checked' : '') + ' />' +
         '<span class="name">' + escapeHtml(item.name_ar || item.name) +
         (item.owner_no ? ' <small class="muted">· ' + escapeHtml(item.owner_no) + '</small>' : '') +
-        '<br><small class="muted">متوفر ' + available + ' ' + escapeHtml(item.unit || '') + '</small></span>' +
+        '<br><small class="muted">' + t('متوفر') + ' ' + available + ' ' + escapeHtml(item.unit || '') + '</small></span>' +
         '<input class="qty" type="number" min="1" step="1" value="' + (picked ? picked.quantity : 1) + '" data-qty="' + item.id + '"' + (available <= 0 ? ' disabled' : '') + ' />' +
         '</div>';
     }).join('');
@@ -277,7 +277,7 @@
       return !term || haystack.toLowerCase().indexOf(term) !== -1;
     });
     if (!list.length) {
-      body.innerHTML = '<div class="empty">لا نتائج.</div>';
+      body.innerHTML = '<div class="empty">' + t('لا نتائج.') + '</div>';
       return;
     }
     body.innerHTML = list.map(function (item) {
@@ -287,10 +287,10 @@
       return '<div class="item-row">' +
         '<span class="name">' + escapeHtml(item.name_ar || item.name) +
         (item.code ? ' <small class="muted">· ' + escapeHtml(item.code) + '</small>' : '') +
-        '<br><small class="muted">إجمالي ' + total + ' · متوفر ' + available + ' ' + escapeHtml(item.unit || '') +
-        (borrowed > 0 ? ' · معار ' + borrowed : '') + '</small></span>' +
+        '<br><small class="muted">' + t('إجمالي') + ' ' + total + ' · ' + t('متوفر') + ' ' + available + ' ' + escapeHtml(item.unit || '') +
+        (borrowed > 0 ? ' · ' + t('معار') + ' ' + borrowed : '') + '</small></span>' +
         '<input class="qty" type="number" min="0" step="1" inputmode="numeric" value="' + total + '" data-stock="' + item.id + '" />' +
-        '<button class="btn btn-sm" type="button" data-save="' + item.id + '">حفظ</button>' +
+        '<button class="btn btn-sm" type="button" data-save="' + item.id + '">' + t('حفظ') + '</button>' +
         '</div>';
     }).join('');
 
@@ -339,8 +339,9 @@
   function updateSummary() {
     var lines = selectedLines();
     $('selectedSummary').textContent = lines.length
-      ? 'محدّد: ' + lines.length + ' وسيلة · ' + lines.reduce(function (sum, line) { return sum + line.quantity; }, 0) + ' وحدة'
-      : 'لم تُحدّد وسائل بعد.';
+      ? t('محدّد:') + ' ' + lines.length + ' ' + t('وسيلة') + ' · ' +
+        lines.reduce(function (sum, line) { return sum + line.quantity; }, 0) + ' ' + t('وحدة')
+      : t('لم تُحدّد وسائل بعد.');
   }
 
   /* --------------------------- إرسال طلب --------------------------- */
