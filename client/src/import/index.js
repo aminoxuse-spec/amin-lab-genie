@@ -50,7 +50,7 @@
           if (!data.sessions.length) html += '<div class="empty">لم يُقرأ أي جلسة صالحة من النص.</div>';
           resultBody.innerHTML = html;
           if (!data.dryRun && data.inserted) {
-            App.toast('تم استيراد ' + data.inserted + ' جلسة', 'ok');
+            App.toast(App.t('تم استيراد {n} جلسة', { n: data.inserted }), 'ok');
             textEl.value = '';
           }
         }

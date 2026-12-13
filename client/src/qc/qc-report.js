@@ -389,7 +389,7 @@
       link.click();
       link.remove();
       setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
-      App.toast('تم تصدير ' + list.length + ' فحصاً (بالترتيب الحالي)', 'ok');
+      App.toast(App.t('تم تصدير {n} فحصاً (بالترتيب الحالي)', { n: list.length }), 'ok');
     }
 
     var qcCsvBtn = document.getElementById('qcCsvBtn');

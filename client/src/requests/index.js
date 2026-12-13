@@ -78,7 +78,7 @@
               button.disabled = true;
               App.api('/requests/' + id + '/approve', { method: 'POST', body: { admin_note: note } })
                 .then(function (result) {
-                  App.toast('تمت الموافقة وإنشاء جلسة الإعارة #' + result.session_id, 'ok');
+                  App.toast(App.t('تمت الموافقة وإنشاء جلسة الإعارة #{id}', { id: result.session_id }), 'ok');
                   load();
                 })
                 .catch(function (error) { App.toast(error.message, 'error'); button.disabled = false; });

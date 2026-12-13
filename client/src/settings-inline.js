@@ -26,7 +26,7 @@
               return App.api('/app/client-update', { method: 'POST', body: { version: bundle.version, files: bundle.files } });
             })
             .then(function (res) {
-              App.toast('تم تطبيق تحديث الواجهة (' + res.files + ' ملف)', 'ok');
+              App.toast(App.t('تم تطبيق تحديث الواجهة ({n} ملف)', { n: res.files }), 'ok');
               info.textContent = 'أُعيد تحميل الصفحة…';
               setTimeout(function () { location.reload(); }, 1200);
             })

@@ -711,13 +711,18 @@
         return 'ar';
       }
     },
-    t: function (key) {
+    t: function (key, params) {
       var dictionary = I18N[App.lang] || I18N.ar;
-      if (dictionary && dictionary[key]) return dictionary[key];
       // نصوص الواجهة المترجمة في i18n.js مفاتيحها عربية (رسائل الخادم والتنبيهات).
       var content = window.APP_CONTENT_I18N && window.APP_CONTENT_I18N[App.lang];
-      if (content && content[key]) return content[key];
-      return I18N.ar[key] || key;
+      var value = (dictionary && dictionary[key]) || (content && content[key]) || I18N.ar[key] || key;
+      // { الاسم } يُستبدل بقيمة من params، للرسائل التي تحمل أرقاماً أو أسماء.
+      if (params) {
+        value = String(value).replace(/\{(\w+)\}/g, function (match, name) {
+          return params[name] === undefined ? match : String(params[name]);
+        });
+      }
+      return value;
     },
     icon: function (name) {
       return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';

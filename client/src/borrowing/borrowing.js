@@ -271,7 +271,7 @@
         );
       });
     }, Promise.resolve()).then(function () {
-      App.toast('استيراد: ' + stats.ok + ' ناجح · ' + stats.failed + ' فاشل', stats.failed ? 'error' : 'ok');
+      App.toast(App.t('استيراد: {ok} ناجح · {failed} فاشل', { ok: stats.ok, failed: stats.failed }), stats.failed ? 'error' : 'ok');
       if (stats.errors.length) App.toast(stats.errors.join(' · '), 'error');
       if (stats.ok) {
         App.closeModal('importModal');
@@ -447,7 +447,7 @@
     App.api('/borrowing/' + activeSession.id + '/return', { method: 'POST', body: { items: items } })
       .then(function (data) {
         App.closeModal('returnModal');
-        App.toast('تم تسجيل الإرجاع — الحالة: ' + App.statusLabel(data.session.status), 'ok');
+        App.toast(App.t('تم تسجيل الإرجاع — الحالة: {status}', { status: App.t(App.statusLabel(data.session.status)) }), 'ok');
         load();
       })
       .catch(function (error) { App.toast(error.message, 'error'); });

@@ -219,7 +219,7 @@
             });
           }, Promise.resolve())
           .then(function () {
-            App.toast('استيراد: ' + stats.ok + ' ناجح · ' + stats.failed + ' فاشل', stats.failed ? 'error' : 'ok');
+            App.toast(App.t('استيراد: {ok} ناجح · {failed} فاشل', { ok: stats.ok, failed: stats.failed }), stats.failed ? 'error' : 'ok');
             if (stats.errors.length) App.toast(stats.errors.join(' · '), 'error');
             if (opts.done) opts.done(stats);
             return stats;

@@ -54,7 +54,7 @@ function loadApp(lang: string) {
   vm.createContext(context);
   vm.runInContext(readFileSync('client/src/i18n.js', 'utf8'), context);
   vm.runInContext(readFileSync('client/src/app.js', 'utf8'), context);
-  const App = (context.window as { App: { t(key: string): string; lang: string; toast(message: string, type?: string): void } }).App;
+  const App = (context.window as { App: { t(key: string, params?: Record<string, string | number>): string; lang: string; toast(message: string, type?: string): void } }).App;
   return { App, created };
 }
 
@@ -81,6 +81,16 @@ test('App.t يُبقي النص غير المعروف، ويُعيد العرب�
   assert.equal(fr.t('نص غير موجود في القاموس'), 'نص غير موجود في القاموس');
   const ar = loadApp('ar').App;
   assert.equal(ar.t('إلغاء هذا الطلب؟'), 'إلغاء هذا الطلب؟');
+});
+
+test('App.t يستبدل المعاملات في الرسائل التي تحمل أرقاماً', () => {
+  const fr = loadApp('fr').App;
+  assert.equal(fr.t('تم استيراد {n} جلسة', { n: 4 }), '4 séance(s) importée(s)');
+  assert.equal(fr.t('استيراد: {ok} ناجح · {failed} فاشل', { ok: 3, failed: 1 }), 'Importation : 3 réussi(s) · 1 échoué(s)');
+  const ar = loadApp('ar').App;
+  assert.equal(ar.t('تم استيراد {n} جلسة', { n: 4 }), 'تم استيراد 4 جلسة');
+  // معامل ناقص يبقى كما هو.
+  assert.equal(ar.t('تم استيراد {n} جلسة', {}), 'تم استيراد {n} جلسة');
 });
 
 test('App.toast يترجم رسائل الواجهة المكتبية', () => {

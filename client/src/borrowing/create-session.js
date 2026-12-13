@@ -151,7 +151,7 @@
 
     App.api('/borrowing', { method: 'POST', body: payload })
       .then(function (data) {
-        App.toast('تم حفظ الإعارة #' + data.session.id, 'ok');
+        App.toast(App.t('تم حفظ الإعارة #{id}', { id: data.session.id }), 'ok');
         location.href = '/borrowing/receipt.html?id=' + data.session.id + '&print=1';
       })
       .catch(function (error) {
