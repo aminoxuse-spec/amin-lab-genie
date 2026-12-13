@@ -23,6 +23,32 @@ async function pool(): Promise<import('pg').Pool> {
   return poolPromise;
 }
 
+export async function transactionAsync<T>(fn: () => Promise<T>): Promise<T> {
+  if (!PG_MODE) {
+    // SQLite متزامن: نفتح المعاملة مباشرة، والدوال غير المتزامنة تنتهي فوراً.
+    const { db } = await import('./db.ts');
+    db.exec('BEGIN');
+    try {
+      const value = await fn();
+      db.exec('COMMIT');
+      return value;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  const client = await pool();
+  await client.query('BEGIN');
+  try {
+    const value = await fn();
+    await client.query('COMMIT');
+    return value;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  }
+}
+
 async function query<T>(sql: string, params: SqlParam[]): Promise<{ rows: T[]; rowCount: number }> {
   const client = await pool();
   const result = await client.query(toPostgresSql(toPostgresDialect(sql)), params);

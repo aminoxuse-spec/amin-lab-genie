@@ -68,9 +68,6 @@ export function login(req: Request, res: Response): void {
     ver: tokenVersion(account.id, tenant.id),
   });
   logger.info('دخول ناجح', { username: account.username, role: account.role, tenant: tenant.id });
-  runWithTenant(tenant, () =>
-    logActivity({ id: account.id, username: account.username }, 'دخول ناجح', `الدور: ${account.role}`),
-  );
   res.json({
     token,
     user: {
