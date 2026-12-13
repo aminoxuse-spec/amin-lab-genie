@@ -34,6 +34,7 @@
     "deliveries": "node scripts/make-deliveries.mjs",
     "check:deliveries": "node scripts/check-deliveries.mjs",
     "checksums": "node scripts/write-checksums.mjs",
+    "docs:pdf": "node scripts/make-setup-guide-pdf.mjs",
     "deb": "node linux/build-deb.mjs",
     "set-password": "node scripts/set-password.mjs",
     "apk:publish": "node scripts/publish-apk.mjs --build",
