@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { AddressInfo } from 'node:net';
+
+const dataDir = mkdtempSync(join(tmpdir(), 'amin-lab-admin-'));
+const vaultDir = mkdtempSync(join(tmpdir(), 'amin-lab-admin-vault-'));
+process.env.DATA_DIR = dataDir;
+process.env.AMIN_LAB_VAULT_DIR = vaultDir;
+process.env.BACKUP_DIR = join(dataDir, 'backups');
+process.env.DB_PATH = join(dataDir, 'admin.sqlite');
+process.env.APP_SECRET = 'admin-dash-secret';
+process.env.ADMIN_PASSWORD = 'admin-dash-pass';
+process.env.TEACHER_PASSWORD = 'admin-dash-teacher-pass';
+
+const { createApp } = await import('../../server/src/app.ts');
+const { seed } = await import('../../server/src/seed.ts');
+const { db } = await import('../../server/src/db.ts');
+const { createUser } = await import('../../server/src/models/User.ts');
+const { hashPassword } = await import('../../server/src/utils/security.ts');
+
+seed();
+createUser({
+  username: 'platform',
+  full_name: 'مدير المنصة',
+  role: 'super_admin',
+  password_hash: hashPassword('platform-pass'),
+});
+
+const server = createApp().listen(0, '127.0.0.1');
+await new Promise<void>((resolve) => server.once('listening', () => resolve()));
+const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+test.after(() => {
+  server.close();
+  db.close();
+  rmSync(dataDir, { recursive: true, force: true });
+  rmSync(vaultDir, { recursive: true, force: true });
+});
+
+async function call(path: string, options: { method?: string; body?: unknown; auth?: string } = {}) {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.auth) headers.Authorization = `Bearer ${options.auth}`;
+  const response = await fetch(base + path, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  const text = await response.text();
+  let data: any = {};
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = { raw: text };
+  }
+  return { status: response.status, data };
+}
+
+let platformToken = '';
+let managerToken = '';
+
+test('setup: دخول مدير المنصة ومدير المختبر', async () => {
+  const platform = await call('/api/auth/login', {
+    method: 'POST',
+    body: { username: 'platform', password: 'platform-pass' },
+  });
+  assert.equal(platform.status, 200);
+  platformToken = platform.data.token;
+
+  const manager = await call('/api/auth/login', {
+    method: 'POST',
+    body: { username: 'admin', password: 'admin-dash-pass' },
+  });
+  assert.equal(manager.status, 200);
+  managerToken = manager.data.token;
+});
+
+test('إحصاءات المنصة متاحة للمدير العام فقط', async () => {
+  const stats = await call('/api/admin/stats', { auth: platformToken });
+  assert.equal(stats.status, 200);
+  assert.ok(stats.data.stats.institutions.total >= 1);
+  assert.ok(stats.data.stats.users.teachers >= 1);
+  assert.equal(typeof stats.data.stats.borrowing.total, 'number');
+  assert.equal(typeof stats.data.stats.requests.total, 'number');
+
+  const denied = await call('/api/admin/stats', { auth: managerToken });
+  assert.equal(denied.status, 403);
+});
+
+test('إنشاء مؤسسة يزيد العدد في الإحصاءات', async () => {
+  const before = await call('/api/admin/stats', { auth: platformToken });
+  const created = await call('/api/admin/institutions', {
+    method: 'POST',
+    auth: platformToken,
+    body: { name: 'مؤسسة لوحة', slug: 'dash-school', plan: 'pro' },
+  });
+  assert.equal(created.status, 201);
+
+  const after = await call('/api/admin/stats', { auth: platformToken });
+  assert.equal(after.data.stats.institutions.total, before.data.stats.institutions.total + 1);
+  assert.equal(after.data.stats.institutions.paid, before.data.stats.institutions.paid + 1);
+});
+
+test('سجل التدقيق يسجل طلبات التغيير', async () => {
+  const activity = await call('/api/settings/activity', { auth: managerToken });
+  assert.equal(activity.status, 200);
+  const actions = (activity.data.activity || activity.data.entries || []).map((row: any) => row.action);
+  assert.ok(
+    actions.includes('POST /api/admin/institutions'),
+    `سجل التدقيق لا يحتوي الطلب: ${JSON.stringify(actions.slice(0, 5))}`,
+  );
+});
+
+test('إبطال الجلسات يوقف الرمز القديم ويسمح بدخول جديد', async () => {
+  const me = await call('/api/auth/me', { auth: managerToken });
+  assert.equal(me.status, 200);
+
+  const revoked = await call('/api/auth/logout-all', { method: 'POST', auth: managerToken });
+  assert.equal(revoked.status, 200);
+
+  const stale = await call('/api/auth/me', { auth: managerToken });
+  assert.equal(stale.status, 401);
+
+  const again = await call('/api/auth/login', {
+    method: 'POST',
+    body: { username: 'admin', password: 'admin-dash-pass' },
+  });
+  assert.equal(again.status, 200);
+  assert.notEqual(again.data.token, managerToken);
+  const fresh = await call('/api/auth/me', { auth: again.data.token });
+  assert.equal(fresh.status, 200);
+});

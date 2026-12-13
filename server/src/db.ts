@@ -432,6 +432,9 @@ ensureColumn('users', 'phone', 'TEXT');
 // ترقية: تخصص الأستاذ (علوم فيزيائية / علوم الطبيعة والحياة)
 ensureColumn('users', 'specialty', 'TEXT');
 
+// ترقية: إصدار جلسات الحساب — زيادته تُبطل كل الرموز القديمة.
+ensureColumn('users', 'token_version', 'INTEGER NOT NULL DEFAULT 0');
+
 // رصيد افتتاحي لسجل الحركات: يُسجّل مرة واحدة للأصناف الموجودة قبل إنشاء السجل.
 try {
   db.exec(`

@@ -20,6 +20,8 @@ router.post(
 
 router.get('/me', requireAuth, controller.me);
 
+router.post('/logout-all', requireAuth, controller.logoutAll);
+
 router.get('/users', requireAuth, requirePermission('users.manage'), controller.index);
 
 router.put(

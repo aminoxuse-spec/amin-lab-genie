@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
-import { createUser, deleteUser, findByUsername, findById, listUsers, updatePassword, updateUser } from '../models/User.ts';
+import { bumpTokenVersion, createUser, deleteUser, findByUsername, findById, listUsers, tokenVersion, updatePassword, updateUser } from '../models/User.ts';
+import { logActivity } from '../models/Activity.ts';
 import { findInstitutionById, findInstitutionBySlug } from '../models/Institution.ts';
 import { hashPassword, signToken, verifyPassword } from '../utils/security.ts';
 import type { AuthedRequest } from '../middleware/auth.ts';
@@ -40,7 +41,13 @@ export function login(req: Request, res: Response): void {
     return;
   }
 
-  const token = signToken({ id: account.id, username: account.username, role: account.role, tenant: tenant.id });
+  const token = signToken({
+    id: account.id,
+    username: account.username,
+    role: account.role,
+    tenant: tenant.id,
+    ver: tokenVersion(account.id, tenant.id),
+  });
   logger.info('دخول ناجح', { username: account.username, role: account.role, tenant: tenant.id });
   res.json({
     token,
@@ -53,6 +60,18 @@ export function login(req: Request, res: Response): void {
     },
     institution: { id: tenant.id, name: tenant.name, slug: tenant.slug },
   });
+}
+
+/** إبطال كل جلسات الحساب الحالي: كل رمز صادر قبل الآن يتوقف. */
+export function logoutAll(req: Request, res: Response): void {
+  const current = (req as AuthedRequest).currentUser;
+  if (!current) {
+    res.status(401).json({ error: 'يجب تسجيل الدخول' });
+    return;
+  }
+  bumpTokenVersion(current.id);
+  logActivity(current, 'إبطال الجلسات', 'أُبطلت كل جلسات الحساب');
+  res.json({ ok: true });
 }
 
 export function me(req: Request, res: Response): void {

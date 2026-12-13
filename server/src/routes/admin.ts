@@ -8,6 +8,8 @@ const router = Router();
 
 router.use(requireAuth, requireRole('super_admin'));
 
+router.get('/stats', controller.stats);
+
 router.get('/institutions', controller.list);
 
 router.post(

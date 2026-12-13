@@ -14,6 +14,8 @@ import { hashPassword } from '../utils/security.ts';
 import { HttpError } from '../middleware/validation.ts';
 import type { AuthedRequest } from '../middleware/auth.ts';
 
+import { platformStats } from '../models/Platform.ts';
+
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 
 function institutionId(value: unknown): string {
@@ -25,6 +27,11 @@ function institutionId(value: unknown): string {
 /** قائمة المؤسسات — للمدير العام فقط. */
 export function list(_req: Request, res: Response): void {
   res.json({ institutions: listInstitutions() });
+}
+
+/** إحصاءات كل المؤسسات — للقراءة في لوحة المنصة. */
+export function stats(_req: Request, res: Response): void {
+  res.json({ stats: platformStats() });
 }
 
 /**

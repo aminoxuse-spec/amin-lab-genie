@@ -32,7 +32,8 @@
     { key: 'apparatus', href: '/inventory/inventory.html?category=apparatus', icon: 'boxes', emoji: '🔧', t: 'nav.apparatus', badge: 'apparatus' },
     { key: 'reports', href: '/reports/index.html', icon: 'chart', emoji: '📊', t: 'nav.reports', group: 'extra' },
     { key: 'movements', href: '/movements.html', icon: 'history', emoji: '🕘', t: 'nav.movements', group: 'extra' },
-    { key: 'safety', href: '/safety.html', icon: 'shield', emoji: '🛡️', t: 'nav.safety', group: 'extra' }
+    { key: 'safety', href: '/safety.html', icon: 'shield', emoji: '🛡️', t: 'nav.safety', group: 'extra' },
+    { key: 'platform', href: '/admin/index.html', icon: 'home', emoji: '🏫', t: 'لوحة المنصة', role: 'super_admin', group: 'extra' }
   ];
 
   /** أيقونات خطية موحّدة (SVG) بدل الرموز التعبيرية. */
@@ -1001,8 +1002,9 @@
       }
 
       if (sidebar) {
-        var mainLinks = NAV.filter(function (item) { return !item.group; }).map(navLink).join('');
-        var extraLinks = NAV.filter(function (item) { return item.group === 'extra'; }).map(navLink).join('');
+        var allowed = NAV.filter(function (item) { return !item.role || (user && user.role === item.role); });
+        var mainLinks = allowed.filter(function (item) { return !item.group; }).map(navLink).join('');
+        var extraLinks = allowed.filter(function (item) { return item.group === 'extra'; }).map(navLink).join('');
         sidebar.innerHTML =
           '<div class="brand"><div class="app-mark" data-brand>' + App.icon('logo') + '</div>' +
           '<div class="brand-text"><strong data-app-name>' + App.escape(App.t('app.name')) + '</strong>' +

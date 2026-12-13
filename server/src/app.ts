@@ -3,6 +3,7 @@ import { CLIENT_DIR, CLIENT_OVERLAY_DIR, APP_NAME, APP_VERSION } from './config.
 import { HttpError } from './middleware/validation.ts';
 import { compress } from './middleware/compress.ts';
 import { requireLicense } from './middleware/license.ts';
+import { auditMutations } from './middleware/audit.ts';
 import { logger } from './utils/logger.ts';
 import authRoutes from './routes/auth.ts';
 import inventoryRoutes from './routes/inventory.ts';
@@ -68,6 +69,9 @@ export function createApp(): express.Express {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, app: APP_NAME, version: APP_VERSION, time: new Date().toISOString() });
   });
+
+  // سجل تدقيق شامل لكل طلب يغيّر البيانات (بعد المصادقة في الطبقات الداخلية).
+  app.use('/api', auditMutations);
 
   app.use('/api/auth', authRoutes);
   // مسارات الإعدادات تبقى متاحة دائماً حتى يتمكن المدير من تفعيل الترخيص
