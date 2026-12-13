@@ -8,7 +8,8 @@ type Request = { id: number; sql: string; params: SqlParam[]; exec?: boolean };
 type Response = { ok: boolean; rows?: Record<string, unknown>[]; rowCount?: number; error?: string };
 
 const BUFFER_BYTES = 4 * 1024 * 1024;
-const TIMEOUT_MS = 30000;
+// مهلة قصيرة: فشل القاعدة يجب أن يظهر بسرعة بدل تجميد الطلب.
+const TIMEOUT_MS = 10000;
 
 /**
  * جسر متزامن إلى Postgres: يرسل الاستعلام إلى Worker وينتظر النتيجة بـAtomics.

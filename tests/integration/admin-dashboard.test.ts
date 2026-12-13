@@ -104,14 +104,14 @@ test('إنشاء مؤسسة يزيد العدد في الإحصاءات', async 
   assert.equal(after.data.stats.institutions.paid, before.data.stats.institutions.paid + 1);
 });
 
-test('سجل التدقيق يسجل طلبات التغيير', async () => {
+test('سجل التدقيق يسجل إنشاء مؤسسة مرة واحدة', async () => {
   const activity = await call('/api/settings/activity', { auth: managerToken });
   assert.equal(activity.status, 200);
-  const actions = (activity.data.activity || activity.data.entries || []).map((row: any) => row.action);
-  assert.ok(
-    actions.includes('POST /api/admin/institutions'),
-    `سجل التدقيق لا يحتوي الطلب: ${JSON.stringify(actions.slice(0, 5))}`,
-  );
+  const rows = activity.data.activity || activity.data.entries || [];
+  const actions = rows.map((row: any) => row.action);
+  // السطر العربي من المتحكم، بلا سطر HTTP مكرر من الميدلوير.
+  assert.equal(actions.filter((action: string) => action === 'إنشاء مؤسسة').length, 1);
+  assert.equal(actions.filter((action: string) => action === 'POST /api/admin/institutions').length, 0);
 });
 
 test('محاولة دخول فاشلة تُسجَّل في سجل التدقيق', async () => {

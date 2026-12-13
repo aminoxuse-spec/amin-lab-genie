@@ -44,3 +44,48 @@ jobs:
       # يطبّق مخطط Postgres والترحيل على PGlite ويتحقق من الأعداد والفهارس
       - name: Postgres schema and migration
         run: npm run check:pg
+
+      # يشغّل نسخة البناء على PGlite ويتحقق من تسعة مسارات (دخول، جرد، إعارة…)
+      - name: PostgreSQL runtime (PGlite)
+        run: npm run check:pg-runtime
+
+  postgres-runtime:
+    name: PostgreSQL runtime (real server)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aminlab
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/aminlab
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+
+      - name: Run the app on a real PostgreSQL server
+        run: npm run check:pg-runtime

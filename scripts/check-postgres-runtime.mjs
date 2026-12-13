@@ -16,12 +16,19 @@ const port = await new Promise((resolve) => {
   });
 });
 
-const pg = await PGlite.create({ dataDir: join(dir, 'pg'), extensions: { pgcrypto } });
-const pgServer = new PGLiteSocketServer({ db: pg, host: '127.0.0.1', port, maxConnections: 5 });
-await pgServer.start();
-console.log('pglite ready on', port);
-
-const databaseUrl = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres`;
+// مع DATABASE_URL نختبر خادم Postgres حقيقياً (مثل خدمة CI). وإلا نبدأ PGlite محلياً.
+let pg = null;
+let pgServer = null;
+let databaseUrl = (process.env.DATABASE_URL ?? '').trim();
+if (databaseUrl) {
+  console.log('using external Postgres');
+} else {
+  pg = await PGlite.create({ dataDir: join(dir, 'pg'), extensions: { pgcrypto } });
+  pgServer = new PGLiteSocketServer({ db: pg, host: '127.0.0.1', port, maxConnections: 5 });
+  await pgServer.start();
+  console.log('pglite ready on', port);
+  databaseUrl = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres`;
+}
 const appPort = 3107;
 const child = spawn(process.execPath, ['server/dist/index.js'], {
   env: {
@@ -131,8 +138,8 @@ try {
   console.log('ERROR', error);
 } finally {
   child.kill();
-  await pgServer.stop().catch(() => {});
-  await pg.close().catch(() => {});
+  if (pgServer) await pgServer.stop().catch(() => {});
+  if (pg) await pg.close().catch(() => {});
   rmSync(dir, { recursive: true, force: true });
 }
 
