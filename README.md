@@ -293,6 +293,7 @@ returns), stock synchronisation, QC, timetable clashes, and reports/CSV.
 
 - [docs/API.md](docs/API.md) — full REST API
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — deployment, installation, updates
+- [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md) — end-user guide: Windows install, Android APK, web login and a new request
 - [docs/SECURITY.md](docs/SECURITY.md) — security, permissions, backups
 - [docs/CHANGELOG.md](docs/CHANGELOG.md) — release history
 - [LICENSE.txt](LICENSE.txt) — licence agreement
