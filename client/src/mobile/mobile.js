@@ -33,9 +33,14 @@
 
   function $(id) { return document.getElementById(id); }
 
+  // يترجم الرسائل العربية القادمة من الخادم أيضاً، ويُبقي أي نص غير معروف كما هو.
+  function t(message) {
+    return (window.App && typeof App.t === 'function') ? App.t(message) : message;
+  }
+
   function toast(message, isError) {
     var node = $('toast');
-    node.textContent = message;
+    node.textContent = t(message);
     node.className = 'toast show' + (isError ? ' error' : '');
     clearTimeout(toast.timer);
     toast.timer = setTimeout(function () { node.className = 'toast'; }, 2600);
@@ -190,7 +195,7 @@
 
     Array.prototype.forEach.call(body.querySelectorAll('[data-cancel]'), function (button) {
       button.addEventListener('click', function () {
-        if (!confirm('إلغاء هذا الطلب؟')) return;
+        if (!confirm(t('إلغاء هذا الطلب؟'))) return;
         api('/api/requests/' + button.getAttribute('data-cancel') + '/cancel', { method: 'POST' })
           .then(function () { toast((window.App && App.t) ? App.t('أُلغي الطلب') : 'أُلغي الطلب'); loadRequests(); })
           .catch(function (error) { toast(error.message, true); });

@@ -707,6 +707,9 @@
     t: function (key) {
       var dictionary = I18N[App.lang] || I18N.ar;
       if (dictionary && dictionary[key]) return dictionary[key];
+      // نصوص الواجهة المترجمة في i18n.js مفاتيحها عربية (رسائل الخادم والتنبيهات).
+      var content = window.APP_CONTENT_I18N && window.APP_CONTENT_I18N[App.lang];
+      if (content && content[key]) return content[key];
       return I18N.ar[key] || key;
     },
     icon: function (name) {
