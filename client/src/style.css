@@ -453,6 +453,7 @@ tbody tr.selected { background: var(--primary-soft); box-shadow: inset 3px 0 0 v
 
 .chart { width: 100%; height: auto; display: block; }
 .chart-bar { fill: var(--primary, #0f766e); }
+.chart-axis { stroke: var(--border, #d8e2e0); stroke-width: 1; }
 .chart-label { font-size: 9px; fill: var(--muted); }
 .list-reset { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 

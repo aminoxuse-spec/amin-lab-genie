@@ -39,7 +39,8 @@
     var bar = (width - gap * (rows.length - 1)) / rows.length;
     var bars = rows
       .map(function (row, index) {
-        var h = row.count === 0 ? 1 : Math.max(2, Math.round((row.count / max) * (height - 8)));
+        if (row.count === 0) return '';
+        var h = Math.max(2, Math.round((row.count / max) * (height - 8)));
         var x = index * (bar + gap);
         return '<rect class="chart-bar" x="' + x.toFixed(1) + '" y="' + (height - h) + '" width="' + bar.toFixed(1) + '" height="' + h + '"><title>' +
           App.escape(row.date) + ': ' + row.count + '</title></rect>';
@@ -47,6 +48,7 @@
       .join('');
     chartNode.innerHTML =
       '<svg class="chart" viewBox="0 0 ' + width + ' ' + (height + 14) + '" role="img" aria-label="' + App.escape(App.t('نشاط آخر ١٤ يوماً')) + '">' +
+      '<line class="chart-axis" x1="0" y1="' + height + '" x2="' + width + '" y2="' + height + '" />' +
       bars +
       '<text class="chart-label" x="0" y="' + (height + 12) + '">' + App.escape(rows[0].date) + '</text>' +
       '<text class="chart-label" x="' + width + '" y="' + (height + 12) + '" text-anchor="end">' + App.escape(rows[rows.length - 1].date) + '</text>' +
