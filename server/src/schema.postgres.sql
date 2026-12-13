@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   specialty TEXT,
+  token_version INTEGER NOT NULL DEFAULT 0,
   UNIQUE (tenant_id, username)
 );
 CREATE INDEX IF NOT EXISTS idx_users_tenant_role ON users (tenant_id, role);

@@ -215,7 +215,8 @@ client/src/assets/icons/logo.png
 |---------|---------|-------------|
 | `PORT` | `3000` | Server port |
 | `HOST` | `0.0.0.0` | Listen address |
-| `DB_PATH` | `data/amin-lab-genie.sqlite` | Database file |
+| `DATABASE_URL` | (empty) | Set to `postgresql://user:pass@host:5432/db` to run on PostgreSQL instead of SQLite. The schema is applied at startup. Local backups are disabled in this mode. |
+| `DB_PATH` | `data/amin-lab-genie.sqlite` | SQLite database file (used when `DATABASE_URL` is empty) |
 | `DATA_DIR` | `data` | Data and backup directory |
 | `CLIENT_DIR` | `client/src` | Front-end directory |
 | `APP_SECRET` | (development value) | Session signing and licence derivation key — **required in production** |
@@ -226,6 +227,16 @@ client/src/assets/icons/logo.png
 | `TEACHER_PASSWORD` | (generated) | Teacher password on the first run only |
 
 Copy [.env.example](.env.example) to `.env` and set the values before distribution.
+
+### PostgreSQL
+
+With `DATABASE_URL` set, the server applies `schema.postgres.sql` once and records it in `schema_migrations`, then applies every file in `server/src/migrations/` once. Backups use `pg_dump`; restore with:
+
+```bash
+npm run db:restore:pg -- path/to/amin-lab-genie-*.sql --yes
+```
+
+Check the runtime against a temporary PGlite database with `npm run check:pg-runtime`, or against your own server by exporting `DATABASE_URL` first.
 
 ---
 
@@ -293,6 +304,7 @@ returns), stock synchronisation, QC, timetable clashes, and reports/CSV.
 
 - [docs/API.md](docs/API.md) — full REST API
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — deployment, installation, updates
+- [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md) — end-user guide: Windows install, Android APK, web login and a new request
 - [docs/SECURITY.md](docs/SECURITY.md) — security, permissions, backups
 - [docs/CHANGELOG.md](docs/CHANGELOG.md) — release history
 - [LICENSE.txt](LICENSE.txt) — licence agreement

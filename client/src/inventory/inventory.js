@@ -278,7 +278,7 @@
     link.click();
     link.remove();
     setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
-    App.toast('تم تحميل نموذج ' + (names[section] || 'الجرد') + ' — املأه ثم استورده', 'ok');
+    App.toast(App.t('تم تحميل نموذج {section} — املأه ثم استورده', { section: App.t(names[section] || 'الجرد') }), 'ok');
   }
     /** تصدير الجرد المعروض إلى CSV (يشمل رقم الجرد الخاص). */
   function exportInventoryCsv() {
@@ -302,7 +302,7 @@
     link.click();
     link.remove();
     setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
-    App.toast('تم تصدير ' + cache.length + ' صنفاً (بالترتيب الحالي) إلى CSV', 'ok');
+    App.toast(App.t('تم تصدير {n} صنفاً (بالترتيب الحالي) إلى CSV', { n: cache.length }), 'ok');
   }
 
   var exportCsvBtn = document.getElementById('exportCsvBtn');
@@ -695,7 +695,7 @@
       });
     });
     chain.then(function () {
-      App.toast('نُقل ' + done + ' من ' + ids.length + ' صنفاً إلى سلة المحذوفات', done === ids.length ? 'ok' : 'error');
+      App.toast(App.t('نُقل {done} من {total} صنفاً إلى سلة المحذوفات', { done: done, total: ids.length }), done === ids.length ? 'ok' : 'error');
       selectedIds = [];
       load();
       loadTrash();
@@ -750,7 +750,7 @@
           button.addEventListener('click', function () {
             App.api('/inventory/' + button.dataset.restore + '/restore', { method: 'POST' })
               .then(function (data) {
-                App.toast('تم استرجاع «' + data.item.name + '» إلى الجرد', 'ok');
+                App.toast(App.t('تم استرجاع «{name}» إلى الجرد', { name: data.item.name }), 'ok');
                 load();
                 loadTrash();
               })

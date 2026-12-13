@@ -25,6 +25,10 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
   administration: ['inventory.read', 'borrowing.read', 'requests.create', 'reports.export', 'audit.read'],
 };
 
+export function rolePermissions(role: UserRole): Permission[] {
+  return ROLE_PERMISSIONS[role] ?? [];
+}
+
 export function hasPermission(role: UserRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
 }
@@ -39,6 +43,8 @@ export type TokenPayload = {
   role: UserRole;
   /** معرّف المؤسسة — يُستخرج منه سياق العزل، ولا يُقرأ من الطلب. */
   tenant: string;
+  /** رقم إصدار الجلسات: تغييره يُبطل كل الرموز القديمة للحساب. */
+  ver: number;
   exp: number;
 };
 
@@ -67,7 +73,7 @@ function sign(data: string): string {
 
 /** توقيع رمز جلسة بسيط (HMAC-SHA256) — قابل للتحقق بدون قاعدة بيانات. */
 export function signToken(
-  user: { id: number; username: string; role: UserRole; tenant: string },
+  user: { id: number; username: string; role: UserRole; tenant: string; ver?: number },
   ttlSeconds: number = SESSION_TTL_SECONDS,
 ): string {
   const payload: TokenPayload = {
@@ -75,6 +81,7 @@ export function signToken(
     username: user.username,
     role: user.role,
     tenant: user.tenant,
+    ver: user.ver ?? 0,
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const body = base64url(JSON.stringify(payload));
@@ -94,7 +101,8 @@ export function verifyToken(token: string | undefined | null): TokenPayload | nu
     if (payload.exp * 1000 < Date.now()) return null;
     if (!['super_admin', 'lab_manager', 'teacher', 'administration'].includes(payload.role)) return null;
     if (typeof payload.tenant !== 'string' || payload.tenant.length === 0) return null;
-    return payload;
+    if (payload.ver !== undefined && typeof payload.ver !== 'number') return null;
+    return { ...payload, ver: payload.ver ?? 0 };
   } catch {
     return null;
   }

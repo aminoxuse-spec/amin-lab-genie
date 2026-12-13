@@ -32,7 +32,8 @@
     { key: 'apparatus', href: '/inventory/inventory.html?category=apparatus', icon: 'boxes', emoji: '🔧', t: 'nav.apparatus', badge: 'apparatus' },
     { key: 'reports', href: '/reports/index.html', icon: 'chart', emoji: '📊', t: 'nav.reports', group: 'extra' },
     { key: 'movements', href: '/movements.html', icon: 'history', emoji: '🕘', t: 'nav.movements', group: 'extra' },
-    { key: 'safety', href: '/safety.html', icon: 'shield', emoji: '🛡️', t: 'nav.safety', group: 'extra' }
+    { key: 'safety', href: '/safety.html', icon: 'shield', emoji: '🛡️', t: 'nav.safety', group: 'extra' },
+    { key: 'platform', href: '/admin/index.html', icon: 'home', emoji: '🏫', t: 'لوحة المنصة', role: 'super_admin', group: 'extra' }
   ];
 
   /** أيقونات خطية موحّدة (SVG) بدل الرموز التعبيرية. */
@@ -372,6 +373,21 @@
     isAdmin: function () {
       return !!App.user && (App.user.role === 'lab_manager' || App.user.role === 'super_admin');
     },
+    /** نسخة من مصفوفة صلاحيات الخادم (server/src/utils/security.ts). */
+    PERMISSIONS: {
+      super_admin: ['institutions.manage', 'users.manage', 'inventory.write', 'inventory.read', 'borrowing.write', 'borrowing.read', 'requests.decide', 'requests.create', 'reports.export', 'settings.write', 'audit.read'],
+      lab_manager: ['users.manage', 'inventory.write', 'inventory.read', 'borrowing.write', 'borrowing.read', 'requests.decide', 'requests.create', 'reports.export', 'settings.write', 'audit.read'],
+      teacher: ['inventory.read', 'borrowing.read', 'borrowing.write', 'requests.create', 'reports.export'],
+      administration: ['inventory.read', 'borrowing.read', 'requests.create', 'reports.export', 'audit.read']
+    },
+    can: function (permission) {
+      var role = (App.user && App.user.role) || 'teacher';
+      return (App.PERMISSIONS[role] || []).indexOf(permission) !== -1;
+    },
+    /** دور الإدارة يرى التقارير فقط ولا يعدّل البيانات. */
+    isReadOnly: function () {
+      return !!App.user && App.user.role === 'administration';
+    },
     roleLabel: function (role) {
       var key = 'roles.' + (role || 'teacher');
       var label = App.t(key);
@@ -502,6 +518,13 @@
     },
 
     toast: function (message, type) {
+      // الترجمة هنا تغطي كل نداءات App.toast في الواجهة المكتبية.
+      var text = String(message === undefined || message === null ? '' : message);
+      var dict = contentDictionary();
+      if (dict) {
+        var translated = translateString(text, dict);
+        if (translated) text = translated;
+      }
       var wrap = document.querySelector('.toast-wrap');
       if (!wrap) {
         wrap = document.createElement('div');
@@ -510,7 +533,7 @@
       }
       var node = document.createElement('div');
       node.className = 'toast ' + (type || '');
-      node.textContent = message;
+      node.textContent = text;
       wrap.appendChild(node);
       setTimeout(function () {
         node.remove();
@@ -704,10 +727,18 @@
         return 'ar';
       }
     },
-    t: function (key) {
+    t: function (key, params) {
       var dictionary = I18N[App.lang] || I18N.ar;
-      if (dictionary && dictionary[key]) return dictionary[key];
-      return I18N.ar[key] || key;
+      // نصوص الواجهة المترجمة في i18n.js مفاتيحها عربية (رسائل الخادم والتنبيهات).
+      var content = window.APP_CONTENT_I18N && window.APP_CONTENT_I18N[App.lang];
+      var value = (dictionary && dictionary[key]) || (content && content[key]) || I18N.ar[key] || key;
+      // { الاسم } يُستبدل بقيمة من params، للرسائل التي تحمل أرقاماً أو أسماء.
+      if (params) {
+        value = String(value).replace(/\{(\w+)\}/g, function (match, name) {
+          return params[name] === undefined ? match : String(params[name]);
+        });
+      }
+      return value;
     },
     icon: function (name) {
       return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
@@ -986,8 +1017,13 @@
       }
 
       if (sidebar) {
-        var mainLinks = NAV.filter(function (item) { return !item.group; }).map(navLink).join('');
-        var extraLinks = NAV.filter(function (item) { return item.group === 'extra'; }).map(navLink).join('');
+        var allowed = NAV.filter(function (item) { return !item.role || (user && user.role === item.role); });
+        if (user && user.role === 'administration') {
+          var READ_ONLY_PAGES = ['dashboard', 'reports', 'movements', 'safety', 'chemicals', 'glassware', 'apparatus'];
+          allowed = allowed.filter(function (item) { return READ_ONLY_PAGES.indexOf(item.key) !== -1; });
+        }
+        var mainLinks = allowed.filter(function (item) { return !item.group; }).map(navLink).join('');
+        var extraLinks = allowed.filter(function (item) { return item.group === 'extra'; }).map(navLink).join('');
         sidebar.innerHTML =
           '<div class="brand"><div class="app-mark" data-brand>' + App.icon('logo') + '</div>' +
           '<div class="brand-text"><strong data-app-name>' + App.escape(App.t('app.name')) + '</strong>' +

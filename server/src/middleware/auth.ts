@@ -1,6 +1,6 @@
 import type { Request, RequestHandler } from 'express';
 import { verifyToken, type TokenPayload, type UserRole, isAdminRole, hasPermission, type Permission } from '../utils/security.ts';
-import { findById, type User } from '../models/User.ts';
+import { findById, tokenVersion, type User } from '../models/User.ts';
 import { findInstitutionById } from '../models/Institution.ts';
 import { runWithTenant, type Tenant } from '../tenant.ts';
 
@@ -10,13 +10,13 @@ export type AuthedRequest = Request & {
   currentTenant?: Tenant;
 };
 
-function extractToken(req: Request): string {
+export function extractToken(req: Request): string {
   const header = req.header('authorization') ?? '';
   if (header.toLowerCase().startsWith('bearer ')) return header.slice(7).trim();
   return (req.header('x-session-token') ?? '').trim();
 }
 
-export const requireAuth: RequestHandler = (req, res, next) => {
+export const requireAuth: RequestHandler = async (req, res, next) => {
   const payload = verifyToken(extractToken(req));
   if (!payload) {
     res.status(401).json({ error: 'الجلسة غير صالحة أو منتهية. يرجى تسجيل الدخول من جديد.' });
@@ -24,7 +24,7 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   }
 
   // المؤسسة تُقرأ من الرمز الموقّع فقط. مؤسسة معطّلة تُبطل كل جلساتها.
-  const tenant = findInstitutionById(payload.tenant);
+  const tenant = await findInstitutionById(payload.tenant);
   if (!tenant || tenant.disabled_at) {
     res.status(401).json({ error: 'المؤسسة غير متاحة. يرجى التواصل مع إدارة المنصة.' });
     return;
@@ -35,6 +35,11 @@ export const requireAuth: RequestHandler = (req, res, next) => {
     const user = findById(payload.sub);
     if (!user) {
       res.status(401).json({ error: 'الحساب غير موجود' });
+      return;
+    }
+    // إصدار الجلسة يجب أن يطابق المخزّن، وإلا فهي جلسة أُبطلت.
+    if ((payload.ver ?? 0) !== tokenVersion(user.id, tenant.id)) {
+      res.status(401).json({ error: 'انتهت الجلسة. يرجى تسجيل الدخول من جديد.' });
       return;
     }
     const authed = req as AuthedRequest;

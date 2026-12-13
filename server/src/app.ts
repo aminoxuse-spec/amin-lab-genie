@@ -3,6 +3,12 @@ import { CLIENT_DIR, CLIENT_OVERLAY_DIR, APP_NAME, APP_VERSION } from './config.
 import { HttpError } from './middleware/validation.ts';
 import { compress } from './middleware/compress.ts';
 import { requireLicense } from './middleware/license.ts';
+import { auditMutations } from './middleware/audit.ts';
+import { extractToken } from './middleware/auth.ts';
+import { verifyToken } from './utils/security.ts';
+import { findInstitutionById } from './models/Institution.ts';
+import { logActivity } from './models/Activity.ts';
+import { runWithTenant } from './tenant.ts';
 import { logger } from './utils/logger.ts';
 import authRoutes from './routes/auth.ts';
 import inventoryRoutes from './routes/inventory.ts';
@@ -15,6 +21,7 @@ import settingsRoutes from './routes/settings.ts';
 import appUpdateRoutes from './routes/appUpdate.ts';
 import importRoutes from './routes/import.ts';
 import requestRoutes from './routes/requests.ts';
+import adminRoutes from './routes/admin.ts';
 import { institution as institutionPublic, institutionLogo } from './controllers/settingsController.ts';
 
 export function createApp(): express.Express {
@@ -68,10 +75,15 @@ export function createApp(): express.Express {
     res.json({ ok: true, app: APP_NAME, version: APP_VERSION, time: new Date().toISOString() });
   });
 
+  // سجل تدقيق شامل لكل طلب يغيّر البيانات (بعد المصادقة في الطبقات الداخلية).
+  app.use('/api', auditMutations);
+
   app.use('/api/auth', authRoutes);
   // مسارات الإعدادات تبقى متاحة دائماً حتى يتمكن المدير من تفعيل الترخيص
   app.use('/api/settings', settingsRoutes);
   app.use('/api/app', appUpdateRoutes);
+  // إشراف المنصة (المدير العام) — لا يعتمد على ترخيص المكتب المحلي
+  app.use('/api/admin', adminRoutes);
   app.use('/api/import', requireLicense, importRoutes);
   app.use('/api/requests', requireLicense, requestRoutes);
   app.use('/api/inventory', requireLicense, inventoryRoutes);
@@ -120,7 +132,7 @@ export function createApp(): express.Express {
     );
   });
 
-  const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
+  const errorHandler: ErrorRequestHandler = async (error, req, res, _next) => {
     if (error instanceof HttpError) {
       res.status(error.status).json({ error: error.message });
       return;
@@ -129,11 +141,28 @@ export function createApp(): express.Express {
       res.status(400).json({ error: 'صيغة JSON غير صالحة' });
       return;
     }
+    const message = error instanceof Error ? error.message : String(error);
     logger.error('خطأ غير معالج', {
       path: req.originalUrl,
-      message: error instanceof Error ? error.message : String(error),
+      message,
       stack: error instanceof Error ? error.stack : undefined,
     });
+    // نسجّل الأخطاء في سجل التدقيق ليظهر آخرها في لوحة المنصة.
+    try {
+      const payload = verifyToken(extractToken(req));
+      const tenant = payload ? await findInstitutionById(payload.tenant) : undefined;
+      if (payload && tenant) {
+        await runWithTenant(tenant, () =>
+          logActivity(
+            { id: payload.sub, username: payload.username },
+            'خطأ خادم',
+            `${req.method} ${req.originalUrl.split('?')[0]} — ${message.slice(0, 180)}`,
+          ),
+        );
+      }
+    } catch {
+      // لا نُفشل الاستجابة بسبب السجل
+    }
     res.status(500).json({ error: 'خطأ داخلي في الخادم' });
   };
   app.use(errorHandler);

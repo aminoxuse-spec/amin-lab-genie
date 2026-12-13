@@ -95,17 +95,18 @@ export function trend(days = 14): { check_date: string; ok: number; issues: numb
        SUM(CASE WHEN status = 'ok' THEN 1 ELSE 0 END) AS ok,
        SUM(CASE WHEN status != 'ok' THEN 1 ELSE 0 END) AS issues
      FROM qc_checks
-     WHERE tenant_id = ? AND check_date >= date('now', ?)
+     WHERE tenant_id = ? AND check_date >= ?
      GROUP BY check_date ORDER BY check_date`,
     currentTenantId(),
-    `-${days} days`,
+    new Date(Date.now() - days * 86400000).toISOString().slice(0, 10),
   );
 }
 
 export function countChecksToday(): number {
   const row = oneRow<{ total: number }>(
-    "SELECT COUNT(*) AS total FROM qc_checks WHERE tenant_id = ? AND check_date = date('now')",
+    'SELECT COUNT(*) AS total FROM qc_checks WHERE tenant_id = ? AND check_date = ?',
     currentTenantId(),
+    new Date().toISOString().slice(0, 10),
   );
   return row?.total ?? 0;
 }

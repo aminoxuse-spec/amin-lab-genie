@@ -19,6 +19,9 @@ const { createApp } = await import('../../server/src/app.ts');
 const { seed } = await import('../../server/src/seed.ts');
 const { db } = await import('../../server/src/db.ts');
 seed();
+const { createUser } = await import('../../server/src/models/User.ts');
+const { hashPassword } = await import('../../server/src/utils/security.ts');
+createUser({ username: 'super_role', full_name: 'مدير منصة', role: 'super_admin', password_hash: hashPassword('pass1234') });
 
 const server = createApp().listen(0, '127.0.0.1');
 await new Promise<void>((resolve) => server.once('listening', () => resolve()));
@@ -72,11 +75,12 @@ test('setup: login admin and create role users', async () => {
   });
   assert.equal(a.status, 201);
 
+  // super_admin يُنشأ على مستوى المنصة، ولا يمكن لملحق المخبر إنشاؤه.
   const s = await call('/api/auth/users', {
     method: 'POST', auth: adminToken,
-    body: { username: 'super_role', full_name: 'مدير منصة', role: 'super_admin', password: 'pass1234' },
+    body: { username: 'should_fail', full_name: 'حساب مخفي', role: 'super_admin', password: 'pass1234' },
   });
-  assert.equal(s.status, 201);
+  assert.equal(s.status, 403);
 
   teacherToken = await login('teacher_role', 'pass1234');
   administrationToken = await login('admin_role', 'pass1234');

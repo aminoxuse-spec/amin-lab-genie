@@ -176,9 +176,10 @@ export function lateSessions(limit = 200): BorrowingSessionRow[] {
          SELECT 1 FROM borrowing_items i
          WHERE i.session_id = s.id AND i.tenant_id = s.tenant_id AND i.condition_out != 'consumed' AND i.quantity_returned < i.quantity_out
        )
-       AND datetime(COALESCE(s.due_date, s.session_date) || ' ' || s.end_time) < datetime('now', 'localtime')
+       AND COALESCE(s.due_date, s.session_date) || ' ' || s.end_time < ?
      ORDER BY s.session_date ASC, s.start_time ASC LIMIT ?`,
     currentTenantId(),
+    new Date().toISOString().slice(0, 16).replace('T', ' '),
     limit,
   );
 }

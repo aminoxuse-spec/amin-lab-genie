@@ -96,3 +96,24 @@ export function updatePassword(id: number, password_hash: string): boolean {
 export function deleteUser(id: number): boolean {
   return run('DELETE FROM users WHERE tenant_id = ? AND id = ?', currentTenantId(), id).changes > 0;
 }
+
+/** رقم إصدار جلسات الحساب. الدخول يمرّره صراحةً لأن السياق غير مفتوح بعد. */
+export function tokenVersion(id: number, tenantId: string = currentTenantId()): number {
+  const row = oneRow<{ token_version: number }>(
+    'SELECT token_version FROM users WHERE tenant_id = ? AND id = ?',
+    tenantId,
+    id,
+  );
+  return row?.token_version ?? 0;
+}
+
+/** زيادة الإصدار تُبطل كل رموز الحساب الحالية (جلسات مسروقة أو خروج شامل). */
+export function bumpTokenVersion(id: number): boolean {
+  return (
+    run(
+      'UPDATE users SET token_version = token_version + 1 WHERE tenant_id = ? AND id = ?',
+      currentTenantId(),
+      id,
+    ).changes > 0
+  );
+}

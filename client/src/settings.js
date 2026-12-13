@@ -141,6 +141,7 @@
               '<td>' + '<span class="badge' + ((user.role === 'lab_manager' || user.role === 'super_admin') ? ' info' : '') + '">' + App.escape(App.roleLabel(user.role)) + '</span>' + '</td>' +
               '<td class="row-actions">' +
               '<button class="btn btn-sm" data-user-edit="' + user.id + '">تعديل</button>' +
+              '<button class="btn btn-sm" data-user-revoke="' + user.id + '">' + App.escape(App.t('إبطال الجلسات')) + '</button>' +
               '<button class="btn btn-sm btn-danger" data-user-delete="' + user.id + '">حذف</button>' +
               '</td></tr>'
             );
@@ -152,6 +153,21 @@
       button.addEventListener('click', function () {
         var user = state.users.find(function (row) { return row.id === Number(button.dataset.userEdit); });
         if (user) openUser(user);
+      });
+    });
+    body.querySelectorAll('[data-user-revoke]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (!confirm(App.t('إبطال كل جلسات هذا المستخدم؟'))) return;
+        button.disabled = true;
+        App.api('/auth/users/' + button.dataset.userRevoke + '/revoke', { method: 'POST' })
+          .then(function () {
+            App.toast(App.t('تم إبطال جلسات المستخدم'), 'ok');
+            button.disabled = false;
+          })
+          .catch(function (error) {
+            button.disabled = false;
+            App.toast(error.message, 'error');
+          });
       });
     });
     body.querySelectorAll('[data-user-delete]').forEach(function (button) {

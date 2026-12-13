@@ -1,4 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite';
+/** أقل ما يحتاجه المطابق من مقبض القاعدة (SQLite أو Postgres). */
+export type DbLike = {
+  prepare(sql: string): { get(...params: unknown[]): unknown; all(...params: unknown[]): unknown[] };
+};
 import { currentTenantId } from '../tenant.ts';
 
 /**
@@ -79,7 +82,7 @@ export function levelOf(className: string | null | undefined): string | null {
 type AliasRow = { alias: string; id: number; name: string; category: string };
 
 /** مرادفات قاعدة البيانات مرتّبة من الأطول إلى الأقصر (الأخص أولاً). */
-export function loadAliases(db: DatabaseSync, tenantId: string = currentTenantId()): AliasEntry[] {
+export function loadAliases(db: DbLike, tenantId: string = currentTenantId()): AliasEntry[] {
   const rows = db
     .prepare(
       `SELECT a.alias AS alias, i.id AS id, i.name AS name, i.category AS category
@@ -98,7 +101,7 @@ export function loadAliases(db: DatabaseSync, tenantId: string = currentTenantId
 }
 
 /** مرادفات احتياطية مشتقّة من أسماء الجرد (لقاعدة لم تُعبّأ فيها المرادفات بعد). */
-export function fallbackAliases(db: DatabaseSync, tenantId: string = currentTenantId()): { aliases: AliasEntry[]; missing: string[] } {
+export function fallbackAliases(db: DbLike, tenantId: string = currentTenantId()): { aliases: AliasEntry[]; missing: string[] } {
   const lookup = db.prepare(
     `SELECT id, name, category FROM inventory
      WHERE tenant_id = ? AND deleted_at IS NULL AND name LIKE ?
@@ -134,7 +137,7 @@ function quantityOf(token: string): number {
  * حلّ بند واحد إلى صنف أو أكثر: بند واحد قد يذكر وسيلتين («مكبر الصورة كرة أرضية»).
  * تُرجّع المرادفات من الأخصّ إلى الأعم، ثم اسم الجرد بعد إزالة الرقم والوحدة.
  */
-function matchTokens(token: string, aliases: AliasEntry[], db: DatabaseSync, tenantId: string = currentTenantId()): AliasEntry[] {
+function matchTokens(token: string, aliases: AliasEntry[], db: DbLike, tenantId: string = currentTenantId()): AliasEntry[] {
   const text = normalize(token);
   const found: AliasEntry[] = [];
   const seen = new Set<number>();
@@ -161,7 +164,7 @@ function matchTokens(token: string, aliases: AliasEntry[], db: DatabaseSync, ten
 export function resolveEquipment(
   equipment: string,
   aliases: AliasEntry[],
-  db: DatabaseSync,
+  db: DbLike,
   tenantId: string = currentTenantId(),
 ): MatchResult {
   const lines = new Map<number, MatchedLine>();

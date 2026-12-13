@@ -43,7 +43,7 @@ export function listStockMovements(filters: { type?: StockMovementType; q?: stri
     `SELECT m.*, i.name AS item_name, i.code AS item_code, i.unit AS unit, i.category AS category
      FROM stock_movements m JOIN inventory i ON i.id = m.item_id AND i.tenant_id = m.tenant_id
      ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-     ORDER BY date(m.movement_date) DESC, m.id DESC
+     ORDER BY m.movement_date DESC, m.id DESC
      LIMIT ${limit}`,
     ...params,
   );

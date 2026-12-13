@@ -119,7 +119,7 @@ export function license(_req: Request, res: Response): void {
 }
 
 /** تفعيل الترخيص بمفتاح مشتق من APP_SECRET (admin). */
-export function activate(req: Request, res: Response): void {
+export async function activate(req: Request, res: Response): Promise<void> {
   const body = req.body as { key?: string; duration_days?: number };
   const key = String(body.key ?? '').trim();
   if (!key) {
@@ -140,21 +140,21 @@ export function activate(req: Request, res: Response): void {
     });
     return;
   }
-  logActivity((req as AuthedRequest).currentUser, 'تفعيل الترخيص', days > 0 ? `مدة ${days} يوماً` : 'ترخيص دائم');
+  await logActivity((req as AuthedRequest).currentUser, 'تفعيل الترخيص', days > 0 ? `مدة ${days} يوماً` : 'ترخيص دائم');
   logger.info('تفعيل الترخيص', { durationDays: days || 'permanent' });
   res.json({ active: true, trial: false, expiresAt: expiresAt ?? null });
 }
 
 /** إلغاء التفعيل (admin) — للاختبار أو إعادة النسخة التجريبية. */
-export function deactivate(req: Request, res: Response): void {
+export async function deactivate(req: Request, res: Response): Promise<void> {
   deactivateLicense();
-  logActivity((req as AuthedRequest).currentUser, 'إلغاء تفعيل الترخيص');
+  await logActivity((req as AuthedRequest).currentUser, 'إلغاء تفعيل الترخيص');
   logger.info('إلغاء تفعيل الترخيص');
   res.json({ active: false, trial: true });
 }
 
 /** تعديل معلومات المؤسسة والشعار والتوقيعات (admin). */
-export function updateInstitutionInfo(req: Request, res: Response): void {
+export async function updateInstitutionInfo(req: Request, res: Response): Promise<void> {
   const body = req.body as {
     name?: string;
     name_fr?: string;
@@ -213,14 +213,14 @@ export function updateInstitutionInfo(req: Request, res: Response): void {
   });
 
   logger.info('تحديث معلومات المؤسسة', { hasLogo: Boolean(institution.logo) });
-  logActivity((req as AuthedRequest).currentUser, 'تعديل الإعدادات', body.app_name ? `اسم البرنامج: ${body.app_name}` : 'معلومات المؤسسة والهوية');
+  await logActivity((req as AuthedRequest).currentUser, 'تعديل الإعدادات', body.app_name ? `اسم البرنامج: ${body.app_name}` : 'معلومات المؤسسة والهوية');
   res.json({ institution });
 }
 
 /** سجل النشاط (admin). */
-export function activity(_req: Request, res: Response): void {
+export async function activity(_req: Request, res: Response): Promise<void> {
   res.json({
-    activity: listActivity(200).map((row) => ({
+    activity: (await listActivity(200)).map((row) => ({
       id: row.id,
       user: row.username || '—',
       action: row.action,
@@ -231,14 +231,14 @@ export function activity(_req: Request, res: Response): void {
 }
 
 /** مسح سجل النشاط (admin). */
-export function clearLog(req: Request, res: Response): void {
-  clearActivity();
-  logActivity((req as AuthedRequest).currentUser, 'مسح سجل النشاط');
+export async function clearLog(req: Request, res: Response): Promise<void> {
+  await clearActivity();
+  await logActivity((req as AuthedRequest).currentUser, 'مسح سجل النشاط');
   res.json({ ok: true });
 }
 
 /** إعادة بيانات العرض التجريبية: حذف بيانات العمل وإعادة زرع البيانات الأولية. */
-export function resetDemo(req: Request, res: Response): void {
+export async function resetDemo(req: Request, res: Response): Promise<void> {
   const tenant = currentTenantId();
   transaction(() => {
     run('DELETE FROM borrowing_items WHERE tenant_id = ?', tenant);
@@ -250,13 +250,13 @@ export function resetDemo(req: Request, res: Response): void {
     run('DELETE FROM lab_rooms WHERE tenant_id = ?', tenant);
   });
   seed();
-  logActivity((req as AuthedRequest).currentUser, 'إعادة تهيئة البيانات', 'استعادة بيانات العرض التجريبية');
+  await logActivity((req as AuthedRequest).currentUser, 'إعادة تهيئة البيانات', 'استعادة بيانات العرض التجريبية');
   logger.warn('إعادة تهيئة البيانات التجريبية', { by: (req as AuthedRequest).currentUser?.username });
   res.json({ ok: true });
 }
 
 /** مسح كل بيانات العمل (بداية جديدة) — تبقی الحسابات والترخيص والهوية. */
-export function wipeData(req: Request, res: Response): void {
+export async function wipeData(req: Request, res: Response): Promise<void> {
   const tenant = currentTenantId();
   transaction(() => {
     run('DELETE FROM borrowing_items WHERE tenant_id = ?', tenant);
@@ -267,8 +267,8 @@ export function wipeData(req: Request, res: Response): void {
     run('DELETE FROM experiments WHERE tenant_id = ?', tenant);
     run('DELETE FROM lab_rooms WHERE tenant_id = ?', tenant);
   });
-  clearActivity();
-  logActivity((req as AuthedRequest).currentUser, 'مسح كل البيانات', 'بداية جديدة');
+  await clearActivity();
+  await logActivity((req as AuthedRequest).currentUser, 'مسح كل البيانات', 'بداية جديدة');
   logger.warn('مسح كل بيانات العمل', { by: (req as AuthedRequest).currentUser?.username });
   res.json({ ok: true });
 }
@@ -313,7 +313,7 @@ export function listLicenseKeys(_req: Request, res: Response): void {
 }
 
 /** توليد ترخيص جديد (admin). */
-export function generateLicenseKey(req: Request, res: Response): void {
+export async function generateLicenseKey(req: Request, res: Response): Promise<void> {
   const body = req.body as { type?: string; duration_days?: number; install_id?: string };
   const type = body.type === 'annual' ? 'annual' : body.type === 'permanent' ? 'permanent' : 'trial';
   const duration = Number(body.duration_days ?? 0);
@@ -324,7 +324,7 @@ export function generateLicenseKey(req: Request, res: Response): void {
     return;
   }
   const record = generateLicense(type, duration, installId || undefined);
-  logActivity(
+  await logActivity(
     (req as AuthedRequest).currentUser,
     'توليد ترخيص',
     installId ? `مرتبط بالتثبيت ${installId.toUpperCase()}` : 'غير مرتبط بجهاز',
@@ -349,7 +349,7 @@ export function exportLicenseKey(req: Request, res: Response): void {
 }
 
 /** استيراد ترخيص موقّع (license file) إلى سجل هذا التثبيت (admin). */
-export function importLicenseKey(req: Request, res: Response): void {
+export async function importLicenseKey(req: Request, res: Response): Promise<void> {
   const body = req.body as { license?: Record<string, unknown> };
   const license = body.license as any;
   if (!license || typeof license !== 'object') {
@@ -361,7 +361,7 @@ export function importLicenseKey(req: Request, res: Response): void {
     res.status(400).json({ error: result.reason || 'فشل استيراد الترخيص' });
     return;
   }
-  logActivity((req as AuthedRequest).currentUser, 'استيراد ترخيص', String(license.key ?? '').slice(0, 12));
+  await logActivity((req as AuthedRequest).currentUser, 'استيراد ترخيص', String(license.key ?? '').slice(0, 12));
   res.json({ ok: true });
 }
 

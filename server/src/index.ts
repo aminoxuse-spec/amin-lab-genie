@@ -2,9 +2,20 @@ import { createApp } from './app.ts';
 import { APP_NAME, APP_VERSION, BACKUP_HOUR, DEFAULT_SECRET, HOST, PORT, SECRET } from './config.ts';
 import { seed } from './seed.ts';
 import { createBackup } from './utils/backup.ts';
+import { PG_MODE, checkDatabase } from './db.ts';
 import { licenseStatus } from './utils/license.ts';
 import { vaultLocation } from './utils/deviceVault.ts';
 import { logger } from './utils/logger.ts';
+
+// فحص الاتصال قبل أي عمل: إن فشلت القاعدة نخرج برسالة واضحة بدل منفذ مفتوح بلا بيانات.
+try {
+  checkDatabase();
+} catch (error) {
+  logger.error('تعذّر الاتصال بقاعدة البيانات. تحقق من DATABASE_URL أو من ملف SQLite ثم أعد التشغيل.', {
+    message: error instanceof Error ? error.message : String(error),
+  });
+  process.exit(1);
+}
 
 seed();
 
@@ -54,7 +65,11 @@ function scheduleBackup(): void {
   backupTimer.unref?.();
   logger.info(`النسخ الاحتياطي التلقائي مجدول (الساعة ${BACKUP_HOUR}:00، بعد ${Math.round(delay / 60000)} دقيقة)`);
 }
-scheduleBackup();
+if (PG_MODE) {
+  logger.info('النسخ الاحتياطي التلقائي معطّل في وضع PostgreSQL (يُدار من الخادم).');
+} else {
+  scheduleBackup();
+}
 
 function shutdown(signal: string): void {
   logger.info(`إيقاف الخادم (${signal})`);

@@ -20,6 +20,15 @@ router.post(
 
 router.get('/me', requireAuth, controller.me);
 
+router.post('/logout-all', requireAuth, controller.logoutAll);
+
+router.post(
+  '/users/:id/revoke',
+  requireAuth,
+  requirePermission('users.manage'),
+  controller.revokeSessions,
+);
+
 router.get('/users', requireAuth, requirePermission('users.manage'), controller.index);
 
 router.put(
