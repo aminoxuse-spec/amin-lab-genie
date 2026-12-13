@@ -43,15 +43,17 @@ export const auditMutations: RequestHandler = (req, res, next) => {
     if (!req.originalUrl.startsWith('/api/')) return;
     const payload = verifyToken(extractToken(req));
     if (!payload) return;
-    const tenant = findInstitutionById(payload.tenant);
-    if (!tenant) return;
-    runWithTenant(tenant, () => {
-      logActivity(
-        { id: payload.sub, username: payload.username },
-        `${req.method} ${req.originalUrl.split('?')[0]}`,
-        `HTTP ${res.statusCode}`,
+    void (async () => {
+      const tenant = await findInstitutionById(payload.tenant);
+      if (!tenant) return;
+      await runWithTenant(tenant, () =>
+        logActivity(
+          { id: payload.sub, username: payload.username },
+          `${req.method} ${req.originalUrl.split('?')[0]}`,
+          `HTTP ${res.statusCode}`,
+        ),
       );
-    });
+    })().catch(() => {});
   });
 
   next();

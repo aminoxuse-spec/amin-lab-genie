@@ -132,7 +132,7 @@ export function createApp(): express.Express {
     );
   });
 
-  const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
+  const errorHandler: ErrorRequestHandler = async (error, req, res, _next) => {
     if (error instanceof HttpError) {
       res.status(error.status).json({ error: error.message });
       return;
@@ -150,9 +150,9 @@ export function createApp(): express.Express {
     // نسجّل الأخطاء في سجل التدقيق ليظهر آخرها في لوحة المنصة.
     try {
       const payload = verifyToken(extractToken(req));
-      const tenant = payload ? findInstitutionById(payload.tenant) : undefined;
+      const tenant = payload ? await findInstitutionById(payload.tenant) : undefined;
       if (payload && tenant) {
-        runWithTenant(tenant, () =>
+        await runWithTenant(tenant, () =>
           logActivity(
             { id: payload.sub, username: payload.username },
             'خطأ خادم',

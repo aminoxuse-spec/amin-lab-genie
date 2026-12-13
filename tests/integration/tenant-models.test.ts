@@ -31,7 +31,7 @@ const { createItem, itemsBySession, getItem } = await import('../../server/src/m
 
 seed();
 
-const tenantB = createInstitution({ name: 'مؤسسة B', slug: 'tenant-b-models' });
+const tenantB = await createInstitution({ name: 'مؤسسة B', slug: 'tenant-b-models' });
 
 const teacherAUser = createUser({ username: 't_a', full_name: 'أستاذ A', role: 'teacher', password_hash: hashPassword('x') });
 

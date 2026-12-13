@@ -9,7 +9,7 @@ import {
 import { createUser, findByUsername } from '../models/User.ts';
 import { logActivity } from '../models/Activity.ts';
 import { runWithTenant } from '../tenant.ts';
-import { transaction } from '../db.ts';
+import { transactionAsync } from '../db-async.ts';
 import { hashPassword } from '../utils/security.ts';
 import { HttpError } from '../middleware/validation.ts';
 import type { AuthedRequest } from '../middleware/auth.ts';
@@ -18,15 +18,15 @@ import { platformStats } from '../models/Platform.ts';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 
-function institutionId(value: unknown): string {
+async function institutionId(value: unknown): Promise<string> {
   const id = String(value ?? '').trim();
-  if (!findInstitutionById(id)) throw new HttpError(404, 'المؤسسة غير موجودة');
+  if (!(await findInstitutionById(id))) throw new HttpError(404, 'المؤسسة غير موجودة');
   return id;
 }
 
 /** قائمة المؤسسات — للمدير العام فقط. */
-export function list(_req: Request, res: Response): void {
-  res.json({ institutions: listInstitutions() });
+export async function list(_req: Request, res: Response): Promise<void> {
+  res.json({ institutions: await listInstitutions() });
 }
 
 /** إحصاءات كل المؤسسات — للقراءة في لوحة المنصة. */
@@ -38,7 +38,7 @@ export async function stats(_req: Request, res: Response): Promise<void> {
  * إنشاء مؤسسة. يمكن إنشاء مديرها الأول في نفس العملية
  * (admin_username + admin_password) لتصبح قابلة للاستعمال فوراً.
  */
-export function create(req: Request, res: Response): void {
+export async function create(req: Request, res: Response): Promise<void> {
   const currentUser = (req as AuthedRequest).currentUser;
   if (!currentUser) throw new HttpError(401, 'يجب تسجيل الدخول');
 
@@ -51,12 +51,12 @@ export function create(req: Request, res: Response): void {
   };
   const slug = body.slug.trim().toLowerCase();
   if (!SLUG_RE.test(slug)) throw new HttpError(400, 'معرّف المؤسسة غير صالح');
-  if (findInstitutionBySlug(slug)) throw new HttpError(409, 'معرّف المؤسسة مستعمل مسبقاً');
+  if (await findInstitutionBySlug(slug)) throw new HttpError(409, 'معرّف المؤسسة مستعمل مسبقاً');
 
-  const institution = transaction(() => {
-    const created = createInstitution({ name: body.name, slug, plan: body.plan });
+  const institution = await transactionAsync(async () => {
+    const created = await createInstitution({ name: body.name, slug, plan: body.plan });
     if (body.admin_username && body.admin_password) {
-      runWithTenant(created, () => {
+      await runWithTenant(created, () => {
         if (findByUsername(body.admin_username as string, created.id)) {
           throw new HttpError(409, 'اسم مستخدم مدير المؤسسة مستعمل مسبقاً');
         }
@@ -71,31 +71,31 @@ export function create(req: Request, res: Response): void {
     return created;
   });
 
-  logActivity(currentUser, 'إنشاء مؤسسة', `${institution.name} (${institution.slug})`);
+  await logActivity(currentUser, 'إنشاء مؤسسة', `${institution.name} (${institution.slug})`);
   res.status(201).json({ institution });
 }
 
-function setDisabled(value: unknown, disabled: boolean): void {
-  const id = institutionId(value);
-  if (!setInstitutionDisabled(id, disabled)) {
+async function setDisabled(value: unknown, disabled: boolean): Promise<void> {
+  const id = await institutionId(value);
+  if (!(await setInstitutionDisabled(id, disabled))) {
     throw new HttpError(409, disabled ? 'المؤسسة معطّلة مسبقاً' : 'المؤسسة مفعّلة مسبقاً');
   }
 }
 
-export function disable(req: Request, res: Response): void {
+export async function disable(req: Request, res: Response): Promise<void> {
   const currentUser = (req as AuthedRequest).currentUser;
   if (!currentUser) throw new HttpError(401, 'يجب تسجيل الدخول');
-  setDisabled(req.params.id, true);
-  const institution = findInstitutionById(String(req.params.id));
-  logActivity(currentUser, 'تعطيل مؤسسة', `${institution?.name ?? req.params.id} (${institution?.slug ?? ''})`);
+  await setDisabled(req.params.id, true);
+  const institution = await findInstitutionById(String(req.params.id));
+  await logActivity(currentUser, 'تعطيل مؤسسة', `${institution?.name ?? req.params.id} (${institution?.slug ?? ''})`);
   res.json({ institution });
 }
 
-export function enable(req: Request, res: Response): void {
+export async function enable(req: Request, res: Response): Promise<void> {
   const currentUser = (req as AuthedRequest).currentUser;
   if (!currentUser) throw new HttpError(401, 'يجب تسجيل الدخول');
-  setDisabled(req.params.id, false);
-  const institution = findInstitutionById(String(req.params.id));
-  logActivity(currentUser, 'تفعيل مؤسسة', `${institution?.name ?? req.params.id} (${institution?.slug ?? ''})`);
+  await setDisabled(req.params.id, false);
+  const institution = await findInstitutionById(String(req.params.id));
+  await logActivity(currentUser, 'تفعيل مؤسسة', `${institution?.name ?? req.params.id} (${institution?.slug ?? ''})`);
   res.json({ institution });
 }

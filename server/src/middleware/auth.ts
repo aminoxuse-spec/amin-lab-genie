@@ -16,7 +16,7 @@ export function extractToken(req: Request): string {
   return (req.header('x-session-token') ?? '').trim();
 }
 
-export const requireAuth: RequestHandler = (req, res, next) => {
+export const requireAuth: RequestHandler = async (req, res, next) => {
   const payload = verifyToken(extractToken(req));
   if (!payload) {
     res.status(401).json({ error: 'الجلسة غير صالحة أو منتهية. يرجى تسجيل الدخول من جديد.' });
@@ -24,7 +24,7 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   }
 
   // المؤسسة تُقرأ من الرمز الموقّع فقط. مؤسسة معطّلة تُبطل كل جلساتها.
-  const tenant = findInstitutionById(payload.tenant);
+  const tenant = await findInstitutionById(payload.tenant);
   if (!tenant || tenant.disabled_at) {
     res.status(401).json({ error: 'المؤسسة غير متاحة. يرجى التواصل مع إدارة المنصة.' });
     return;

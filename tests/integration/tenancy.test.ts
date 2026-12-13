@@ -26,7 +26,7 @@ const { setSettings } = await import('../../server/src/models/Setting.ts');
 
 seed();
 
-const tenantB = createInstitution({ name: 'مؤسسة الاختبار ب', slug: 'tenant-b' });
+const tenantB = await createInstitution({ name: 'مؤسسة الاختبار ب', slug: 'tenant-b' });
 const tenantBUsers = runWithTenant(tenantB, () => {
   createUser({
     username: 'b_admin',

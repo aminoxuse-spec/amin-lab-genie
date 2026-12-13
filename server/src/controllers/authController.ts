@@ -17,7 +17,7 @@ function guardSuperAdmin(currentRole: UserRole | undefined, targetRole?: UserRol
   }
 }
 
-export function login(req: Request, res: Response): void {
+export async function login(req: Request, res: Response): Promise<void> {
   const { username, password, institution } = req.body as {
     username?: string;
     password?: string;
@@ -26,12 +26,12 @@ export function login(req: Request, res: Response): void {
 
   // المؤسسة تُحدَّد صراحةً (slug) أو تكون الافتراضية. لا تُقبل من رمز غير موقّع.
   const slug = String(institution ?? '').trim().toLowerCase();
-  const tenant = slug ? findInstitutionBySlug(slug) : findInstitutionById(DEFAULT_TENANT_ID);
+  const tenant = slug ? await findInstitutionBySlug(slug) : await findInstitutionById(DEFAULT_TENANT_ID);
   if (!tenant || tenant.disabled_at) {
     logger.warn('محاولة دخول لمؤسسة غير متاحة', { username, institution: slug || 'default' });
     // سجل التدقيق في المؤسسة المعطّلة نفسها إن وُجدت.
     if (tenant) {
-      runWithTenant(tenant, () =>
+      await runWithTenant(tenant, () =>
         logActivity(undefined, 'دخول فاشل', `مؤسسة معطّلة أو غير متاحة: ${slug || 'default'}، المستخدم: ${String(username ?? '').slice(0, 40)}`),
       );
     }
@@ -40,9 +40,9 @@ export function login(req: Request, res: Response): void {
   }
 
   // قفل مؤقت بعد ٥ محاولات فاشلة خلال ١٥ دقيقة، معتمداً على سجل التدقيق.
-  const failures = username ? countRecentFailures(username, 15, tenant.id) : 0;
+  const failures = username ? await countRecentFailures(username, 15, tenant.id) : 0;
   if (failures >= 5) {
-    runWithTenant(tenant, () =>
+    await runWithTenant(tenant, () =>
       logActivity(undefined, 'دخول مقفل مؤقتاً', `المستخدم: ${String(username ?? '').slice(0, 40)}`),
     );
     res.status(429).json({ error: 'محاولات دخول كثيرة على هذا الحساب. أعد المحاولة بعد ١٥ دقيقة.' });
@@ -53,7 +53,7 @@ export function login(req: Request, res: Response): void {
 
   if (!account || !verifyPassword(String(password ?? ''), account.password_hash)) {
     logger.warn('محاولة دخول فاشلة', { username, tenant: tenant.id });
-    runWithTenant(tenant, () =>
+    await runWithTenant(tenant, () =>
       logActivity(undefined, 'دخول فاشل', `المستخدم: ${String(username ?? '').slice(0, 40)}`),
     );
     res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
@@ -82,7 +82,7 @@ export function login(req: Request, res: Response): void {
 }
 
 /** إبطال جلسات مستخدم آخر (مدير المستخدمين): كل رموزه الحالية تتوقف. */
-export function revokeSessions(req: Request, res: Response): void {
+export async function revokeSessions(req: Request, res: Response): Promise<void> {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     res.status(400).json({ error: 'معرّف غير صالح' });
@@ -99,19 +99,19 @@ export function revokeSessions(req: Request, res: Response): void {
     return;
   }
   bumpTokenVersion(id);
-  logActivity(current, 'إبطال جلسات مستخدم', target.username);
+  await logActivity(current, 'إبطال جلسات مستخدم', target.username);
   res.json({ ok: true });
 }
 
 /** إبطال كل جلسات الحساب الحالي: كل رمز صادر قبل الآن يتوقف. */
-export function logoutAll(req: Request, res: Response): void {
+export async function logoutAll(req: Request, res: Response): Promise<void> {
   const current = (req as AuthedRequest).currentUser;
   if (!current) {
     res.status(401).json({ error: 'يجب تسجيل الدخول' });
     return;
   }
   bumpTokenVersion(current.id);
-  logActivity(current, 'إبطال الجلسات', 'أُبطلت كل جلسات الحساب');
+  await logActivity(current, 'إبطال الجلسات', 'أُبطلت كل جلسات الحساب');
   res.json({ ok: true });
 }
 

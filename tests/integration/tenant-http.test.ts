@@ -24,7 +24,7 @@ const { hashPassword } = await import('../../server/src/utils/security.ts');
 const { createUser } = await import('../../server/src/models/User.ts');
 
 seed();
-const tenantB = createInstitution({ name: 'مؤسسة B', slug: 'tenant-b-http' });
+const tenantB = await createInstitution({ name: 'مؤسسة B', slug: 'tenant-b-http' });
 runWithTenant(tenantB, () => {
   createUser({ username: 'b_admin', full_name: 'مدير B', role: 'lab_manager', password_hash: hashPassword('b-admin-pass') });
   createUser({ username: 'b_teacher', full_name: 'أستاذ B', role: 'teacher', password_hash: hashPassword('b-teacher-pass') });

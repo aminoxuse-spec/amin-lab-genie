@@ -146,11 +146,11 @@ export function remove(req: Request, res: Response): void {
   res.json({ ok: true });
 }
 
-export function clearAll(req: Request, res: Response): void {
+export async function clearAll(req: Request, res: Response): Promise<void> {
   const currentUser = (req as AuthedRequest).currentUser;
   if (!currentUser) throw new HttpError(401, 'يجب تسجيل الدخول');
   const removed = clearSchedule();
-  logActivity(currentUser, 'تفريغ استعمال الزمن', `حُذفت ${removed} حصة`);
+  await logActivity(currentUser, 'تفريغ استعمال الزمن', `حُذفت ${removed} حصة`);
   logger.warn('تفريغ استعمال الزمن', { by: currentUser.username, removed });
   res.json({ ok: true, removed });
 }
