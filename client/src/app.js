@@ -502,6 +502,13 @@
     },
 
     toast: function (message, type) {
+      // الترجمة هنا تغطي كل نداءات App.toast في الواجهة المكتبية.
+      var text = String(message === undefined || message === null ? '' : message);
+      var dict = contentDictionary();
+      if (dict) {
+        var translated = translateString(text, dict);
+        if (translated) text = translated;
+      }
       var wrap = document.querySelector('.toast-wrap');
       if (!wrap) {
         wrap = document.createElement('div');
@@ -510,7 +517,7 @@
       }
       var node = document.createElement('div');
       node.className = 'toast ' + (type || '');
-      node.textContent = message;
+      node.textContent = text;
       wrap.appendChild(node);
       setTimeout(function () {
         node.remove();
