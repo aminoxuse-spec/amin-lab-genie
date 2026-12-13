@@ -1367,6 +1367,9 @@
       "تم تفعيل المؤسسة": "Établissement activé",
       "تم إنشاء المؤسسة": "Établissement créé",
       "لوحة المنصة": "Plateforme",
+      "إبطال الجلسات": "Révoquer les sessions",
+      "إبطال كل جلسات هذا المستخدم؟": "Révoquer toutes les sessions de cet utilisateur ?",
+      "تم إبطال جلسات المستخدم": "Sessions de l'utilisateur révoquées",
     },
     en: {
       "\" aria-label=\"الكمية المرجعة\" />": "\" aria-label=\"Returned Quantity\" />",
@@ -2734,6 +2737,9 @@
       "تم تفعيل المؤسسة": "Institution enabled",
       "تم إنشاء المؤسسة": "Institution created",
       "لوحة المنصة": "Platform",
+      "إبطال الجلسات": "Revoke sessions",
+      "إبطال كل جلسات هذا المستخدم؟": "Revoke all sessions of this user?",
+      "تم إبطال جلسات المستخدم": "User sessions revoked",
     },
   };
 })();

@@ -7,7 +7,7 @@ import type { AuthedRequest } from '../middleware/auth.ts';
 import type { UserRole } from '../utils/security.ts';
 import { logger } from '../utils/logger.ts';
 import { forgetInitialPassword } from '../utils/firstRunCredentials.ts';
-import { DEFAULT_TENANT_ID } from '../tenant.ts';
+import { DEFAULT_TENANT_ID, runWithTenant } from '../tenant.ts';
 import { HttpError } from '../middleware/validation.ts';
 
 /** المدير العام وحده يمنح دور super_admin أو يعدّل حساباً به. */
@@ -29,6 +29,12 @@ export function login(req: Request, res: Response): void {
   const tenant = slug ? findInstitutionBySlug(slug) : findInstitutionById(DEFAULT_TENANT_ID);
   if (!tenant || tenant.disabled_at) {
     logger.warn('محاولة دخول لمؤسسة غير متاحة', { username, institution: slug || 'default' });
+    // سجل التدقيق في المؤسسة المعطّلة نفسها إن وُجدت.
+    if (tenant) {
+      runWithTenant(tenant, () =>
+        logActivity(undefined, 'دخول فاشل', `مؤسسة معطّلة أو غير متاحة: ${slug || 'default'}، المستخدم: ${String(username ?? '').slice(0, 40)}`),
+      );
+    }
     res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
     return;
   }
@@ -37,6 +43,9 @@ export function login(req: Request, res: Response): void {
 
   if (!account || !verifyPassword(String(password ?? ''), account.password_hash)) {
     logger.warn('محاولة دخول فاشلة', { username, tenant: tenant.id });
+    runWithTenant(tenant, () =>
+      logActivity(undefined, 'دخول فاشل', `المستخدم: ${String(username ?? '').slice(0, 40)}`),
+    );
     res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
     return;
   }
@@ -60,6 +69,28 @@ export function login(req: Request, res: Response): void {
     },
     institution: { id: tenant.id, name: tenant.name, slug: tenant.slug },
   });
+}
+
+/** إبطال جلسات مستخدم آخر (مدير المستخدمين): كل رموزه الحالية تتوقف. */
+export function revokeSessions(req: Request, res: Response): void {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: 'معرّف غير صالح' });
+    return;
+  }
+  const target = findById(id);
+  if (!target) {
+    res.status(404).json({ error: 'المستخدم غير موجود' });
+    return;
+  }
+  const current = (req as AuthedRequest).currentUser;
+  if (target.role === 'super_admin' && current?.role !== 'super_admin') {
+    res.status(403).json({ error: 'جلسات المدير العام تُدار من إشراف المنصة فقط' });
+    return;
+  }
+  bumpTokenVersion(id);
+  logActivity(current, 'إبطال جلسات مستخدم', target.username);
+  res.json({ ok: true });
 }
 
 /** إبطال كل جلسات الحساب الحالي: كل رمز صادر قبل الآن يتوقف. */

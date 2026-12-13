@@ -114,6 +114,46 @@ test('سجل التدقيق يسجل طلبات التغيير', async () => {
   );
 });
 
+test('محاولة دخول فاشلة تُسجَّل في سجل التدقيق', async () => {
+  const failed = await call('/api/auth/login', {
+    method: 'POST',
+    body: { username: 'admin', password: 'wrong-password' },
+  });
+  assert.equal(failed.status, 401);
+
+  const activity = await call('/api/settings/activity', { auth: managerToken });
+  assert.equal(activity.status, 200);
+  const rows = activity.data.activity || activity.data.entries || [];
+  const entry = rows.find((row: any) => row.action === 'دخول فاشل');
+  assert.ok(entry, 'لا يوجد سجل لدخول فاشل');
+  assert.match(String(entry.details), /admin/);
+});
+
+test('المدير يبطل جلسات مستخدم آخر', async () => {
+  const created = await call('/api/auth/users', {
+    method: 'POST',
+    auth: managerToken,
+    body: { username: 'revoke_target', full_name: 'حساب للإبطال', role: 'teacher', password: 'target-pass-12' },
+  });
+  assert.ok(created.status === 200 || created.status === 201);
+
+  const login = await call('/api/auth/login', {
+    method: 'POST',
+    body: { username: 'revoke_target', password: 'target-pass-12' },
+  });
+  assert.equal(login.status, 200);
+  const targetToken = login.data.token;
+
+  const revoked = await call(`/api/auth/users/${created.data.user.id}/revoke`, {
+    method: 'POST',
+    auth: managerToken,
+  });
+  assert.equal(revoked.status, 200);
+
+  const stale = await call('/api/auth/me', { auth: targetToken });
+  assert.equal(stale.status, 401);
+});
+
 test('إبطال الجلسات يوقف الرمز القديم ويسمح بدخول جديد', async () => {
   const me = await call('/api/auth/me', { auth: managerToken });
   assert.equal(me.status, 200);

@@ -16,6 +16,12 @@ export const APP_VERSION = '1.5.5';
 export const PORT = Number(process.env.PORT ?? 3000);
 export const HOST = process.env.HOST ?? '0.0.0.0';
 
+/**
+ * عند ضبطه يشغّل التطبيق على PostgreSQL بدل SQLite.
+ * مثال: postgresql://user:pass@host:5432/aminlab
+ */
+export const DATABASE_URL = (process.env.DATABASE_URL ?? '').trim();
+
 export const DATA_DIR = resolve(process.env.DATA_DIR ?? 'data');
 export const DB_PATH = resolve(process.env.DB_PATH ?? `${DATA_DIR}/amin-lab-genie.sqlite`);
 export const BACKUP_DIR = resolve(process.env.BACKUP_DIR ?? `${DATA_DIR}/backups`);

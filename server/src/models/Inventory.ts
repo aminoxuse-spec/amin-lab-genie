@@ -303,12 +303,14 @@ export function outOfStockItems(): InventoryItem[] {
 }
 
 export function expiringItems(withinDays = 30): InventoryItem[] {
+  // التاريخ يُحسب في JS ليبقى الاستعلام صالحاً في SQLite وPostgres.
+  const cutoff = new Date(Date.now() + withinDays * 86400000).toISOString().slice(0, 10);
   return allRows<InventoryItem>(
     `SELECT ${COLUMNS} FROM inventory
-     WHERE tenant_id = ? AND deleted_at IS NULL AND expiry_date IS NOT NULL AND date(expiry_date) <= date('now', ?)
+     WHERE tenant_id = ? AND deleted_at IS NULL AND expiry_date IS NOT NULL AND expiry_date <= ?
      ORDER BY expiry_date ASC`,
     currentTenantId(),
-    `+${withinDays} days`,
+    cutoff,
   );
 }
 

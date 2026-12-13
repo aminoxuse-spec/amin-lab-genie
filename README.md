@@ -215,7 +215,8 @@ client/src/assets/icons/logo.png
 |---------|---------|-------------|
 | `PORT` | `3000` | Server port |
 | `HOST` | `0.0.0.0` | Listen address |
-| `DB_PATH` | `data/amin-lab-genie.sqlite` | Database file |
+| `DATABASE_URL` | (empty) | Set to `postgresql://user:pass@host:5432/db` to run on PostgreSQL instead of SQLite. The schema is applied at startup. Local backups are disabled in this mode. |
+| `DB_PATH` | `data/amin-lab-genie.sqlite` | SQLite database file (used when `DATABASE_URL` is empty) |
 | `DATA_DIR` | `data` | Data and backup directory |
 | `CLIENT_DIR` | `client/src` | Front-end directory |
 | `APP_SECRET` | (development value) | Session signing and licence derivation key — **required in production** |

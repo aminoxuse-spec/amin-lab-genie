@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { BACKUP_DIR, BACKUP_RETENTION, DB_PATH } from '../config.ts';
-import { db } from '../db.ts';
+import { db, PG_MODE } from '../db.ts';
 import { logger } from './logger.ts';
 
 export type BackupInfo = { file: string; size: number; createdAt: string };
@@ -12,6 +12,10 @@ function stamp(): string {
 
 /** نسخة احتياطية من قاعدة البيانات في data/backups */
 export function createBackup(): BackupInfo {
+  if (PG_MODE) {
+    // النسخ الاحتياطي في وضع PostgreSQL يُدار من الخادم (pg_dump) وليس بملف SQLite.
+    throw new Error('النسخ الاحتياطي المحلي غير متاح في وضع PostgreSQL. استخدم نسخ قاعدة البيانات من الخادم.');
+  }
   if (!existsSync(DB_PATH)) throw new Error(`قاعدة البيانات غير موجودة: ${DB_PATH}`);
   // تفريغ WAL إلى الملف الرئيسي قبل النسخ (وإلا تُفقد البيانات غير المُRSaved)
   try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch { /* ignore */ }
