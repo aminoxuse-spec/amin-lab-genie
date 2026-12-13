@@ -103,9 +103,6 @@ CREATE TABLE IF NOT EXISTS material_request_items (
   quantity INTEGER NOT NULL CHECK (quantity > 0)
 );
 
-CREATE INDEX IF NOT EXISTS idx_material_requests_teacher ON material_requests(teacher_id, status);
-CREATE INDEX IF NOT EXISTS idx_material_request_items_request ON material_request_items(request_id);
-
 CREATE TABLE IF NOT EXISTS schedules (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   teacher_id INTEGER NOT NULL REFERENCES users(id),
@@ -129,10 +126,6 @@ CREATE TABLE IF NOT EXISTS qc_checks (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_sessions_date ON borrowing_sessions(session_date);
-CREATE INDEX IF NOT EXISTS idx_items_session ON borrowing_items(session_id);
-CREATE INDEX IF NOT EXISTS idx_qc_date ON qc_checks(check_date);
-
 CREATE TABLE IF NOT EXISTS experiments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   stage TEXT NOT NULL CHECK (stage IN ('middle','secondary')),
@@ -145,8 +138,6 @@ CREATE TABLE IF NOT EXISTS experiments (
   notes TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-
-CREATE INDEX IF NOT EXISTS idx_experiments_stage ON experiments(stage);
 
 CREATE TABLE IF NOT EXISTS stock_movements (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -161,9 +152,6 @@ CREATE TABLE IF NOT EXISTS stock_movements (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_movements_date ON stock_movements(movement_date);
-CREATE INDEX IF NOT EXISTS idx_movements_item ON stock_movements(item_id);
-
 CREATE TABLE IF NOT EXISTS activity_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER,
@@ -172,8 +160,6 @@ CREATE TABLE IF NOT EXISTS activity_log (
   details TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-
-CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_log(created_at);
 `;
 
 db.exec(SCHEMA);
@@ -210,7 +196,6 @@ db.exec(`
     UNIQUE (inventory_id, alias)
   );
 `);
-db.exec('CREATE INDEX IF NOT EXISTS idx_aliases_item ON item_aliases(inventory_id)');
 
 // إعدادات التطبيق (مؤسسة، شعار، توقيعات) — مفتاح مركّب مع المؤسسة
  db.exec(`
@@ -407,6 +392,36 @@ if (!hasUniqueIndex('inventory', ['tenant_id', 'code'])) {
   db.exec('PRAGMA foreign_keys = ON');
 }
 
+// مفتاح المرادفات مركّب مع المؤسسة حتى لا يتعارض اسم الصنف بين مؤسستين.
+if (!hasUniqueIndex('item_aliases', ['tenant_id', 'inventory_id', 'alias'])) {
+  db.exec('PRAGMA foreign_keys = OFF');
+  db.exec('BEGIN');
+  try {
+    db.exec(`
+      CREATE TABLE item_aliases_tenant (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tenant_id TEXT NOT NULL DEFAULT '${DEFAULT_TENANT_ID}',
+        inventory_id INTEGER NOT NULL REFERENCES inventory(id) ON DELETE CASCADE,
+        alias TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (tenant_id, inventory_id, alias)
+      )
+    `);
+    db.exec(`
+      INSERT INTO item_aliases_tenant (id, tenant_id, inventory_id, alias, created_at)
+      SELECT id, tenant_id, inventory_id, alias, created_at FROM item_aliases
+    `);
+    db.exec('DROP TABLE item_aliases');
+    db.exec('ALTER TABLE item_aliases_tenant RENAME TO item_aliases');
+    db.exec('COMMIT');
+    logger.info('ترقية المخطط: مفتاح فريد مركّب لـitem_aliases');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  db.exec('PRAGMA foreign_keys = ON');
+}
+
 ensureIndex('CREATE INDEX IF NOT EXISTS idx_inventory_tenant_category ON inventory(tenant_id, category, deleted_at)');
 ensureIndex('CREATE INDEX IF NOT EXISTS idx_users_tenant_role ON users(tenant_id, role)');
 ensureIndex('CREATE INDEX IF NOT EXISTS idx_stock_movements_tenant_date ON stock_movements(tenant_id, movement_date)');
@@ -456,12 +471,33 @@ function ensureIndex(sql: string): void {
     // لا تُفشل بدء التشغيل إن كانت قاعدة البيانات قديمة أو مقفلة
   }
 }
-ensureIndex('CREATE INDEX IF NOT EXISTS idx_inventory_code ON inventory(code)');
-ensureIndex('CREATE INDEX IF NOT EXISTS idx_inventory_category ON inventory(category, deleted_at)');
-ensureIndex('CREATE INDEX IF NOT EXISTS idx_inventory_name ON inventory(name)');
-ensureIndex('CREATE INDEX IF NOT EXISTS idx_schedules_slot ON schedules(day_of_week, start_time)');
-ensureIndex('CREATE INDEX IF NOT EXISTS idx_borrowing_items_inventory ON borrowing_items(inventory_id)');
-ensureIndex('CREATE INDEX IF NOT EXISTS idx_material_requests_status ON material_requests(status)');
+
+/** كل فهرس يبدأ بـtenant_id: يُعاد بناؤه مرة واحدة إن كان قديماً بلا مؤسسة. */
+function ensureTenantIndex(name: string, table: string, columns: string, unique = false): void {
+  const info = allRows<{ name: string }>(`PRAGMA index_info(${name})`);
+  if (info.length > 0 && info[0].name !== 'tenant_id') {
+    db.exec(`DROP INDEX IF EXISTS ${name}`);
+    logger.info(`ترقية المخطط: إعادة بناء الفهرس ${name} بـtenant_id`);
+  }
+  ensureIndex(`CREATE ${unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS ${name} ON ${table}(${columns})`);
+}
+
+ensureTenantIndex('idx_inventory_code', 'inventory', 'tenant_id, code');
+ensureTenantIndex('idx_inventory_category', 'inventory', 'tenant_id, category, deleted_at');
+ensureTenantIndex('idx_inventory_name', 'inventory', 'tenant_id, name');
+ensureTenantIndex('idx_schedules_slot', 'schedules', 'tenant_id, day_of_week, start_time');
+ensureTenantIndex('idx_borrowing_items_inventory', 'borrowing_items', 'tenant_id, inventory_id');
+ensureTenantIndex('idx_material_requests_status', 'material_requests', 'tenant_id, status');
+ensureTenantIndex('idx_material_requests_teacher', 'material_requests', 'tenant_id, teacher_id, status');
+ensureTenantIndex('idx_material_request_items_request', 'material_request_items', 'tenant_id, request_id');
+ensureTenantIndex('idx_sessions_date', 'borrowing_sessions', 'tenant_id, session_date');
+ensureTenantIndex('idx_items_session', 'borrowing_items', 'tenant_id, session_id');
+ensureTenantIndex('idx_qc_date', 'qc_checks', 'tenant_id, check_date');
+ensureTenantIndex('idx_experiments_stage', 'experiments', 'tenant_id, stage');
+ensureTenantIndex('idx_movements_date', 'stock_movements', 'tenant_id, movement_date');
+ensureTenantIndex('idx_movements_item', 'stock_movements', 'tenant_id, item_id');
+ensureTenantIndex('idx_activity_created', 'activity_log', 'tenant_id, created_at');
+ensureTenantIndex('idx_aliases_item', 'item_aliases', 'tenant_id, inventory_id');
 
 // منع تكرار حصص استعمال الزمن: تنظيف أي تكرار قائم ثم قيد UNIQUE على التطابقة التامة.
 try {
@@ -469,7 +505,7 @@ try {
     .prepare(
       `SELECT COUNT(*) AS total FROM (
          SELECT 1 FROM schedules
-         GROUP BY teacher_id, day_of_week, start_time, end_time, class_name, subject,
+         GROUP BY tenant_id, teacher_id, day_of_week, start_time, end_time, class_name, subject,
                   COALESCE(room_id, -1), status
          HAVING COUNT(*) > 1
        )`,
@@ -481,17 +517,18 @@ try {
         `DELETE FROM schedules
          WHERE id NOT IN (
            SELECT MIN(id) FROM schedules
-           GROUP BY teacher_id, day_of_week, start_time, end_time, class_name, subject,
+           GROUP BY tenant_id, teacher_id, day_of_week, start_time, end_time, class_name, subject,
                     COALESCE(room_id, -1), status
          )`,
       )
       .run();
     logger.warn('حُذفت حصص استعمال زمن مكررة', { removed: Number(removed.changes) });
   }
-  db.exec(
-    `CREATE UNIQUE INDEX IF NOT EXISTS idx_schedules_unique ON schedules(
-       teacher_id, day_of_week, start_time, end_time, class_name, subject, COALESCE(room_id, -1), status
-     )`,
+  ensureTenantIndex(
+    'idx_schedules_unique',
+    'schedules',
+    'tenant_id, teacher_id, day_of_week, start_time, end_time, class_name, subject, COALESCE(room_id, -1), status',
+    true,
   );
 } catch (error) {
   logger.warn('تعذّر إنشاء قيد منع تكرار الحصص', {
